@@ -43,6 +43,14 @@ def main() -> None:
             "Could not start the training database. The recorded runs above remain available."
         )
         return
+    if settings.selected_provider == "mock":
+        st.info(
+            "Offline mode · Scripted patient replies and formative feedback. Start with the chest-pain case for the full tool sequence."
+        )
+    else:
+        st.caption(
+            f"Dialogue provider · {settings.selected_provider} | Synthetic inputs only"
+        )
     initialize_view()
     render_session()
     active_state = st.session_state.encounter_state

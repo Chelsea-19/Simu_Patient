@@ -27,6 +27,15 @@ def render_actions(state: dict) -> None:
     st.caption(
         "Available actions update as the encounter advances. Disabled controls are not yet available."
     )
+    guidance = {
+        "CASE_INTRO": "Begin with an interview question to unlock the examination tools.",
+        "HISTORY_TAKING": "Request vital signs or perform an examination to unlock investigations.",
+        "EXAMINATION": "Order an available investigation before entering the differential.",
+        "INVESTIGATION": "Submit a differential to unlock the management plan.",
+        "CLINICAL_REASONING": "Record a management plan for the safety review.",
+        "MANAGEMENT": "Review the evidence and submit the plan for the completion check.",
+    }
+    st.info(guidance.get(state["current_stage"], "Review the action trace."))
     tools = get_available_tools_logic(state["session_id"])
     observe_col, investigate_col = st.columns(2)
 
@@ -111,7 +120,7 @@ def render_actions(state: dict) -> None:
             st.markdown("**Differential diagnosis**")
             differential_text = st.text_area(
                 "Diagnoses",
-                key="differential_input",
+                key=f"differential_input_{state['session_id']}",
                 placeholder="Enter one diagnosis per line, in priority order.",
                 help="You may also separate diagnoses with commas.",
             )
@@ -135,17 +144,17 @@ def render_actions(state: dict) -> None:
             st.markdown("**Management plan**")
             disposition = st.text_input(
                 "Disposition",
-                key="management_disposition",
+                key=f"management_disposition_{state['session_id']}",
                 placeholder="Example: monitored admission",
             )
             initial_management = st.text_area(
                 "Initial management",
-                key="management_initial",
+                key=f"management_initial_{state['session_id']}",
                 placeholder="Immediate treatment and escalation steps",
             )
             safety_net = st.text_area(
                 "Safety-net advice",
-                key="management_safety_net",
+                key=f"management_safety_net_{state['session_id']}",
                 placeholder="Red flags, follow-up, and when to seek urgent care",
             )
             if st.button(

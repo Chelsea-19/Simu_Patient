@@ -73,7 +73,7 @@ def build():
     dest = ROOT / "build" / "site"
     dest.mkdir(parents=True, exist_ok=True)
     source = ROOT / "showcase"
-    for name in ("style.css", "app.js"):
+    for name in ("style.css", "app.js", "walkthrough.mp4"):
         shutil.copyfile(source / name, dest / name)
     payload = json.dumps(
         build_data(), ensure_ascii=False, separators=(",", ":")

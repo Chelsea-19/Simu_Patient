@@ -1,14 +1,4 @@
-"""
-SimuEngine – the core business service.
-
-This is a 1-to-1 refactored version of the notebook's ``SimuEngine`` class,
-now upgraded to a "Top-Tier Publication / Research-Grade" platform.
-
-Research Enhancements:
-  - Metric Provenance: Tracks latency, model versions, and tokens (if supported).
-  - Explicit Rubric Engine: Replaces generic score with HPI, Empathy, and Reasoning.
-  - State Tracking (Safety & Hidden Info): Explicitly evaluates if hidden information was discovered.
-"""
+"""Orchestrate dialogue, disclosure and formative assessment for synthetic encounters."""
 
 from __future__ import annotations
 

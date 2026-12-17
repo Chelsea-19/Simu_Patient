@@ -114,6 +114,7 @@ def render_encounter() -> None:
                     )
                     if st.session_state.encounter_session_id:
                         state = refresh_encounter_state()
+                        st.rerun()
                     with chat_container.chat_message("assistant"):
                         st.write(reply)
                 except Exception:

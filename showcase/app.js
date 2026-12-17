@@ -16,7 +16,7 @@ function title(s) {
   if (s.focus?.length) return "Start focused retry";
   return titles[s.tool] || pretty(s.tool);
 }
-const pretty = value => value.toLowerCase().replaceAll("_", " ").replace(/^./, s=>s.toUpperCase());
+const pretty = value => value.toLowerCase().replaceAll("_", " ").replace(/^./, s=>s.toUpperCase()).replace(/\becg\b/gi,"ECG");
 const number = n => String(n).padStart(2, "0");
 function node(tag, text, className = "") {
   const el = document.createElement(tag);

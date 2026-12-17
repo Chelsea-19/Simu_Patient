@@ -64,14 +64,7 @@ def refresh_encounter_state() -> dict | None:
 def handle_tool_result(result: dict) -> None:
     st.session_state.last_tool_result = result
     refresh_encounter_state()
-    if result["tool_name"] != "finish_encounter":
-        st.rerun()
-    if result["status"] == "success":
-        st.success(result["learner_message"])
-    elif result["status"] == "duplicate":
-        st.info(result["learner_message"])
-    else:
-        st.warning(result["learner_message"])
+    st.rerun()
 
 
 def activate_patient(patient: dict, encounter: dict | None = None) -> None:

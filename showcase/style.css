@@ -5,7 +5,7 @@ body{margin:0;color:var(--ink);background:#f5f8f7;font:16px/1.5 "Segoe UI",syste
 header{background:white;border-bottom:1px solid var(--line)}
 a,button,select,summary{color:var(--brand);font-weight:600;cursor:pointer;text-underline-offset:4px}
 a{text-decoration:none}a:hover{text-decoration:underline}
-button,select,.primary{font:600 14px/1.35 inherit;font-family:inherit;font-size:14px;border:1px solid var(--line);background:white;padding:10px 15px;border-radius:9px}
+button,select,.primary{font-weight:600;line-height:1.35;font-family:inherit;font-size:14px;border:1px solid var(--line);background:white;padding:10px 15px;border-radius:9px}
 button:hover:not(:disabled),select:hover{background:#eaf5f1}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid #3694e9;outline-offset:2px}

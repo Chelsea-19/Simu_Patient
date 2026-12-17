@@ -4,6 +4,7 @@ Mock LLM provider for local testing without a real model service.
 
 from __future__ import annotations
 
+import json
 from typing import Any, Dict, List, Optional
 
 from app.core.logging import get_logger
@@ -60,7 +61,8 @@ class MockProvider(BaseLLMProvider):
         *,
         temperature: Optional[float] = None,
     ) -> str:
-        full_content = " ".join(m.get("content", "") for m in messages)
+        # Read the trusted system envelope only. Learner text cannot select a case.
+        full_content = next((m["content"] for m in messages if m["role"] == "system"), "")
         last_user = next(
             (m.get("content", "") for m in reversed(messages) if m.get("role") == "user"),
             "",
@@ -83,6 +85,23 @@ class MockProvider(BaseLLMProvider):
                 "The heavy pressure started suddenly about two hours ago in the center of my chest. "
                 "It goes toward my left arm, and I feel sweaty and nauseated."
             )
+        marker = "你的完整设定如下: "
+        if marker in full_content:
+            profile, _ = json.JSONDecoder().raw_decode(full_content.split(marker, 1)[1])
+            if profile.get("source") == "case_template":
+                facts = profile.get("history", {})
+                for field, terms in (
+                    ("duration", ("how long", "when", "多久")),
+                    ("severity", ("severe", "scale", "严重")),
+                    ("location", ("where", "位置")),
+                    ("aggravating_factors", ("worse", "trigger", "加重")),
+                    ("relieving_factors", ("helps", "relieve", "缓解")),
+                    ("associated_symptoms", ("other symptoms", "anything else", "其他")),
+                ):
+                    if isinstance(facts, dict) and field in facts and any(term in last_user for term in terms):
+                        value = facts[field]
+                        return ", ".join(map(str, value)) if isinstance(value, list) else str(value)
+                return profile["opening_statement"]
         return _MOCK_CHAT_RESPONSE
 
     def generate_json(
