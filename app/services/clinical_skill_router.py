@@ -36,6 +36,8 @@ INVESTIGATION_STAGES = {
     EncounterStage.CLINICAL_REASONING,
     EncounterStage.MANAGEMENT,
 }
+MANAGEMENT_STAGES = {EncounterStage.CLINICAL_REASONING, EncounterStage.MANAGEMENT}
+DIFFERENTIAL_STAGES = MANAGEMENT_STAGES | {EncounterStage.INVESTIGATION}
 STAGE_ORDER = {
     stage: index
     for index, stage in enumerate(
@@ -117,14 +119,41 @@ class ClinicalSkillRouter:
     def available_tools(self, session_id: str) -> dict[str, Any]:
         state = self.get_state(session_id)
         case = load_case_by_id(state.case_id)
+        stage = state.current_stage
+
+        def available(config, stages):
+            return bool(config and stage in stages and
+                        self._unlock_condition_met(config.unlock_condition, stage))
+
         return {
-            "vital_signs": case.vital_signs is not None,
-            "physical_examinations": sorted(case.physical_examination),
-            "ecg": "ecg" in case.investigations,
-            "lab_tests": sorted(
-                name for name, config in case.investigations.items() if config.kind == "lab"
+            "vital_signs": available(case.vital_signs, EXAMINATION_STAGES),
+            "physical_examinations": sorted(
+                name for name, config in case.physical_examination.items()
+                if available(config, EXAMINATION_STAGES)
             ),
+            "ecg": available(case.investigations.get("ecg"), INVESTIGATION_STAGES),
+            "lab_tests": sorted(
+                name for name, config in case.investigations.items()
+                if config.kind == "lab" and available(config, INVESTIGATION_STAGES)
+            ),
+            "differential": stage in DIFFERENTIAL_STAGES,
+            "management": stage in MANAGEMENT_STAGES,
+            "finish": stage == EncounterStage.MANAGEMENT,
         }
+
+    def validate_turn(self, session_id: str, patient_id: int, *, assessment: bool = False) -> None:
+        """Reject invalid turns before provider calls or transcript writes."""
+        state = self.get_state(session_id)
+        if patient_id != state.patient_id:
+            raise ValueError("Patient does not belong to this encounter")
+        if assessment:
+            if state.current_stage != EncounterStage.ASSESSMENT:
+                raise ValueError("An approved completion is required before scoring")
+            return
+        if state.current_stage not in HISTORY_REVISIT_STAGES | {EncounterStage.CASE_INTRO}:
+            raise ValueError("Interview is closed")
+        if state.focused_retry and state.history_turn_limit and len(state.questions_asked) >= state.history_turn_limit:
+            raise ValueError("Focused interview limit reached")
 
     def record_history_question(
         self,
@@ -272,11 +301,7 @@ class ClinicalSkillRouter:
     ) -> ToolResult:
         state = self.get_state(session_id)
         cleaned = list(dict.fromkeys(item.strip() for item in diagnoses if item.strip()))
-        if state.current_stage not in {
-            EncounterStage.INVESTIGATION,
-            EncounterStage.CLINICAL_REASONING,
-            EncounterStage.MANAGEMENT,
-        }:
+        if state.current_stage not in DIFFERENTIAL_STAGES:
             return self._error(
                 state,
                 "submit_differential_diagnosis",
@@ -310,7 +335,7 @@ class ClinicalSkillRouter:
     def submit_management_plan(self, session_id: str, plan: dict[str, Any]) -> ToolResult:
         state = self.get_state(session_id)
         cleaned = {str(key): value for key, value in plan.items() if str(value).strip()}
-        if state.current_stage not in {EncounterStage.CLINICAL_REASONING, EncounterStage.MANAGEMENT}:
+        if state.current_stage not in MANAGEMENT_STAGES:
             return self._error(
                 state,
                 "submit_management_plan",

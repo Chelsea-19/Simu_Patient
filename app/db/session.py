@@ -31,7 +31,7 @@ def _get_engine():
             echo=settings.DEBUG,
             connect_args=connect_args,
         )
-        logger.info("Database engine created: %s", settings.DATABASE_URL)
+        logger.info("Database engine created: %s", _engine.dialect.name)
     return _engine
 
 

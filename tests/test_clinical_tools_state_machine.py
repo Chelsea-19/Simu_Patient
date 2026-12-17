@@ -292,9 +292,10 @@ def test_mock_provider_completes_full_encounter_without_network(monkeypatch, tmp
 def test_streamlit_workbench_exposes_state_tools_evidence_and_trace(monkeypatch, tmp_path):
     _configure_runtime(monkeypatch, tmp_path)
 
+    from pathlib import Path
     from streamlit.testing.v1 import AppTest
 
-    at = AppTest.from_file("streamlit_app.py", default_timeout=25).run()
+    at = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "streamlit_app.py"), default_timeout=25).run()
     at.radio[0].set_value("Case template").run()
     next(button for button in at.button if button.label == "Start structured encounter").click().run()
 

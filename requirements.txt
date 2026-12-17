@@ -1,14 +1,8 @@
-# Core data/config
-sqlmodel>=0.0.22
-pydantic-settings>=2.5.0
-python-dotenv>=1.0.0
-PyYAML>=6.0
-
-# Generative AI
-google-generativeai>=0.8.0
-
-# Frontend
-streamlit>=1.30.0
-
-# Tests
-pytest>=8.0.0
+# Tested release environment (Python 3.11+)
+sqlmodel==0.0.51
+pydantic-settings==2.16.4
+python-dotenv==1.2.4
+PyYAML==6.0.5
+google-generativeai==0.8.6
+streamlit==1.68.0
+pytest==9.2.0

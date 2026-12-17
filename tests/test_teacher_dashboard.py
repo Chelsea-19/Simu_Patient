@@ -150,9 +150,10 @@ def test_teacher_services_are_denied_in_learner_role(monkeypatch, tmp_path):
 
 def test_instructor_streamlit_exposes_dashboard_exports_and_validator(monkeypatch, tmp_path):
     _configure_runtime(monkeypatch, tmp_path)
+    from pathlib import Path
     from streamlit.testing.v1 import AppTest
 
-    at = AppTest.from_file("streamlit_app.py", default_timeout=30).run()
+    at = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "streamlit_app.py"), default_timeout=30).run()
 
     assert not at.exception
     assert "Instructor" in {tab.label for tab in at.tabs}

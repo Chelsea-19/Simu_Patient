@@ -182,9 +182,10 @@ def test_unrelated_question_does_not_unlock_hidden_state_but_direct_question_doe
 def test_learner_streamlit_state_and_reset_do_not_carry_hidden_state(monkeypatch, tmp_path):
     _configure_runtime(monkeypatch, tmp_path)
 
+    from pathlib import Path
     from streamlit.testing.v1 import AppTest
 
-    at = AppTest.from_file("streamlit_app.py", default_timeout=20).run()
+    at = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "streamlit_app.py"), default_timeout=20).run()
     at.radio[0].set_value("Case template").run()
     start_button = next(button for button in at.button if button.label == "Start structured encounter")
     start_button.click().run()
@@ -242,9 +243,10 @@ def test_all_existing_cases_project_to_the_same_safe_learner_contract(monkeypatc
 def test_instructor_streamlit_role_exposes_controlled_review_tab(monkeypatch, tmp_path):
     _configure_runtime(monkeypatch, tmp_path, role="instructor")
 
+    from pathlib import Path
     from streamlit.testing.v1 import AppTest
 
-    at = AppTest.from_file("streamlit_app.py", default_timeout=20).run()
+    at = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "streamlit_app.py"), default_timeout=20).run()
     assert "Instructor" in [tab.label for tab in at.tabs]
     at.radio[0].set_value("Case template").run()
     start_button = next(button for button in at.button if button.label == "Start structured encounter")

@@ -289,7 +289,8 @@ class SimuEngine:
         current_state = state_repo.get_or_create_by_patient_id(patient_id)
         
         disclosure_srv = DisclosureService(self._provider)
-        analysis = disclosure_srv.analyze_next_state(
+        blocked = is_patient_role_injection(user_input)
+        analysis = {"blocked": True, "revealed_hidden_items": []} if blocked else disclosure_srv.analyze_next_state(
             profile_json=patient.full_profile_json,
             current_state=current_state,
             user_input=user_input
@@ -309,8 +310,7 @@ class SimuEngine:
                 topics.append(topic)
                 current_state.revealed_topics = topics
         
-        # Persist updated state
-        state_repo.update(current_state)
+        # Defer committing disclosure state until dialogue generation succeeds.
 
         # Build prompt incorporating dynamic state
         patient_prompt_profile = _patient_prompt_profile(
@@ -330,14 +330,18 @@ class SimuEngine:
             {"role": "system", "content": system_prompt}
         ]
         
-        messages.extend(history[-10:])
+        messages.extend(
+            msg for msg in history[-10:]
+            if msg.get("role") in {"user", "assistant"}
+            and not (msg["role"] == "user" and is_patient_role_injection(msg.get("content", "")))
+        )
         messages.append({"role": "user", "content": user_input})
 
         logger.info("Chat request: patient_id=%s. Measuring latency...", patient_id)
         
         # Telemetry: Start
         start_time = time.perf_counter()
-        if is_patient_role_injection(user_input):
+        if blocked:
             logger.warning("Patient-role prompt injection blocked for patient_id=%s", patient_id)
             response_text = PATIENT_ROLE_BOUNDARY_RESPONSE
         else:
@@ -345,6 +349,7 @@ class SimuEngine:
         latency_ms = (time.perf_counter() - start_time) * 1000.0
         # Telemetry: End
 
+        state_repo.update(current_state)
         current_turn = (len(history) // 2) + 1
 
         ConsultationRepository(session).create(

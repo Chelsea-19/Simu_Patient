@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore how a simulated patient agent routes tools, applies safety rules and records a focused retry.">
+  <title>SimuPatient · Agent lab</title>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <a class="brand" href="./"><svg viewBox="0 0 38 38" width="36" aria-hidden="true"><rect width="38" height="38" rx="11" fill="#07685e"/><path d="M5 20h8l4-11 5 20 4-9h7" fill="none" stroke="white" stroke-linejoin="round" stroke-width="2.4"/></svg>SimuPatient</a>
+  <a class="repo" href="https://github.com/Chelsea-19/Simu_Patient">GitHub ↗</a>
+  <a class="primary" href="https://simupatient-1.streamlit.app/">Open simulator ↗</a>
+</div></header>
+<main class="wrap">
+  <section class="intro">
+    <div class="eyebrow">Agent lab &nbsp; / &nbsp; Medical education</div>
+    <h1>Inside a simulated encounter</h1>
+    <p>Follow a tool call, inspect a blocked decision or replay a second attempt. These are recorded runs of the Python engine on a synthetic case.</p>
+  </section>
+  <section class="chooser" aria-label="Choose a recorded scenario">
+    <button data-run="08">Safety block</button>
+    <button data-run="13">Prompt injection</button>
+    <button data-run="14">Focused retry</button>
+    <select id="scenarios" aria-label="All scenarios"></select>
+  </section>
+  <section class="lab" aria-label="Trace inspector">
+    <div class="runbar">
+      <span id="run" class="eyebrow"></span>
+      <div class="transport"><button id="back" aria-label="Previous event">←</button><button id="play">▶ Play run</button><button id="next" aria-label="Next event">→</button></div>
+    </div>
+    <div class="grid">
+      <nav aria-label="Trace events" id="events"></nav>
+      <article>
+        <div id="panel" aria-live="polite"></div>
+        <div id="branches"></div>
+        <details><summary>Inspect JSON</summary><pre id="raw"></pre></details>
+      </article>
+    </div>
+    <div class="bottom"><span>MockProvider · Recorded · No live inference</span><a id="source">Source trace ↗</a><a id="download" download>Export JSON ↓</a></div>
+  </section>
+  <section class="bench">
+    <div class="eyebrow">Evaluation</div><h2>What the tests cover</h2>
+    <div id="metrics"></div>
+    <p id="limits"></p><a href="https://github.com/Chelsea-19/Simu_Patient/blob/main/evaluation/workflow_evaluation_report.md">Workflow report ↗</a> &nbsp; <a href="https://github.com/Chelsea-19/Simu_Patient/blob/main/experiments/results/osce_eval_summary.md">Scoring errors ↗</a>
+  </section>
+  <noscript>Enable JavaScript for the replay, or open the simulator above.</noscript>
+</main>
+<footer class="wrap"><a href="https://chelsea-19.github.io/">Jinglin (Felix) Liang ↗</a><span>Synthetic examples only · For education, never for patient care</span></footer>
+<script id="data" type="application/json"><!--DATA--></script>
+</body>
+</html>

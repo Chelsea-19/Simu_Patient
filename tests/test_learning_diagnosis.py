@@ -181,6 +181,7 @@ def test_learning_profile_has_template_fallback_when_llm_fails(monkeypatch, tmp_
 def test_streamlit_resume_displays_learning_profile_and_retry_action(monkeypatch, tmp_path):
     patient, state, history, _ = _reach_assessment(monkeypatch, tmp_path)
     from app.streamlit_services import evaluate_consultation_logic
+    from pathlib import Path
     from streamlit.testing.v1 import AppTest
 
     evaluate_consultation_logic(
@@ -188,10 +189,10 @@ def test_streamlit_resume_displays_learning_profile_and_retry_action(monkeypatch
         history,
         encounter_session_id=state["session_id"],
     )
-    at = AppTest.from_file("streamlit_app.py", default_timeout=30).run()
+    at = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "streamlit_app.py"), default_timeout=30).run()
     next(item for item in at.text_input if item.label == "Session ID").set_value(
         state["session_id"]
-    )
+    ).run()
     next(button for button in at.button if button.label == "Resume encounter").click().run()
 
     assert not at.exception

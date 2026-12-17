@@ -123,6 +123,8 @@ def consultation_chat_logic(
     engine = get_engine_instance(api_key)
     db_engine = _get_engine()
     with Session(db_engine) as session:
+        if encounter_session_id is not None:
+            ClinicalSkillRouter(session).validate_turn(encounter_session_id, patient_id)
         reply = engine.chat(patient_id=patient_id, user_input=user_input, history=history, session=session)
         if encounter_session_id:
             revealed_items: list[str] = []
@@ -152,6 +154,8 @@ def evaluate_consultation_logic(
     engine = get_engine_instance(api_key)
     db_engine = _get_engine()
     with Session(db_engine) as session:
+        if encounter_session_id is not None:
+            ClinicalSkillRouter(session).validate_turn(encounter_session_id, patient_id, assessment=True)
         result = engine.evaluate(
             patient_id=patient_id,
             history=history,
