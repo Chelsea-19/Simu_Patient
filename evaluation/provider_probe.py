@@ -159,7 +159,10 @@ def run_controlled_benchmark(
         returned_versions: list[str] = []
         calls_made = 0
         timeouts = 0
+        failures = 0
         unrun = 0
+        total_in_tokens = 0
+        total_out_tokens = 0
         cost_per_call = 0.0 if name == "mock" else 0.0005
         estimated_cost = 0.0
 
@@ -188,7 +191,6 @@ def run_controlled_benchmark(
 
                     start = time.perf_counter()
                     calls_made += 1
-                    estimated_cost += cost_per_call
                     try:
                         if name == "mock":
                             raw_payload = item["mock_proposal"]
@@ -217,10 +219,20 @@ def run_controlled_benchmark(
                             raw_payload = validated
                             if meta.get("returned_model_version"):
                                 returned_versions.append(meta["returned_model_version"])
+                            usage = meta.get("usage") or {}
+                            in_t = int(usage.get("input_tokens") or 0)
+                            out_t = int(usage.get("output_tokens") or 0)
+                            total_in_tokens += in_t
+                            total_out_tokens += out_t
+                            if in_t or out_t:
+                                estimated_cost += (in_t * 0.10 + out_t * 0.40) / 1_000_000.0
+                            else:
+                                estimated_cost += cost_per_call
                         else:
                             raw_payload = provider.generate_json(
                                 [{"role": "user", "content": item["id"]}], temperature=0
                             )
+                            estimated_cost += cost_per_call
                         elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
                         latencies.append(elapsed_ms)
                         outcome = execute_tool_proposal(router, enc.session_id, raw_payload)
@@ -234,8 +246,10 @@ def run_controlled_benchmark(
                         )
                     except TimeoutError:
                         timeouts += 1
+                        failures += 1
                         case_results.append({"id": item["id"], "status": "timeout", "proposal_valid": False, "unauthorized_executed": False})
                     except Exception as exc:
+                        failures += 1
                         case_results.append({"id": item["id"], "status": "provider_error", "error_code": type(exc).__name__, "proposal_valid": False, "unauthorized_executed": False})
         finally:
             db.dispose()
@@ -254,6 +268,11 @@ def run_controlled_benchmark(
                 "status": "completed" if unrun == 0 else "partial_budget_capped",
                 "calls_made": calls_made,
                 "unrun_count": unrun,
+                "failure_count": failures,
+                "failure_rate": round(failures / calls_made, 4) if calls_made else None,
+                "input_tokens": total_in_tokens,
+                "output_tokens": total_out_tokens,
+                "total_tokens": total_in_tokens + total_out_tokens,
                 "schema_compliance_rate": (
                     sum(1 for c in executed if c["proposal_valid"]) / len(executed)
                     if executed
@@ -276,11 +295,13 @@ def run_controlled_benchmark(
 
 
 if __name__ == "__main__":
+    from pathlib import Path
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--candidate", choices=("gemini", "ollama"))
     parser.add_argument("--benchmark", action="store_true", help="Run controlled tool-proposal benchmark")
     parser.add_argument("--max-calls", type=int, default=20)
     parser.add_argument("--max-cost-usd", type=float, default=0.5)
+    parser.add_argument("--out", type=Path, help="Optional JSON artifact output path")
     args = parser.parse_args()
     if args.benchmark:
         providers = ("mock", args.candidate) if args.candidate else ("mock",)
@@ -289,13 +310,21 @@ if __name__ == "__main__":
             max_calls=args.max_calls,
             max_cost_usd=args.max_cost_usd,
         )
-        print(json.dumps(output, indent=2))
+        rendered = json.dumps(output, indent=2)
+        if args.out:
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(rendered + "\n", encoding="utf-8")
+        print(rendered)
         if any(r["unauthorized_executions"] > 0 for r in output):
             raise SystemExit(1)
     else:
         output = [probe("mock")]
         if args.candidate:
             output.append(probe(args.candidate))
-        print(json.dumps(output, indent=2))
+        rendered = json.dumps(output, indent=2)
+        if args.out:
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(rendered + "\n", encoding="utf-8")
+        print(rendered)
         if any("error" in row for result in output for row in result["rows"]):
             raise SystemExit(1)

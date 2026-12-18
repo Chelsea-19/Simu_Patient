@@ -60,6 +60,12 @@ class GeminiProvider(BaseLLMProvider):
             client = self._client()
             reply = client.models.generate_content(model=self._model, contents=contents, config=config)
             self.last_model_version = getattr(reply, "model_version", None)
+            usage = getattr(reply, "usage_metadata", None)
+            self.last_usage = {
+                "input_tokens": int(getattr(usage, "prompt_token_count", 0) or 0) if usage else 0,
+                "output_tokens": int(getattr(usage, "candidates_token_count", 0) or 0) if usage else 0,
+                "total_tokens": int(getattr(usage, "total_token_count", 0) or 0) if usage else 0,
+            }
             raw = reply.text
             if not isinstance(raw, str) or not raw.strip():
                 raise ValueError("Missing response")
@@ -99,6 +105,7 @@ class GeminiProvider(BaseLLMProvider):
         return validated, {
             "requested_model": self._model,
             "returned_model_version": getattr(self, "last_model_version", None),
+            "usage": getattr(self, "last_usage", {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0}),
         }
 
     def health_check(self):

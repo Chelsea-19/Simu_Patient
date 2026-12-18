@@ -109,6 +109,9 @@ def test_gemini_generate_structured_dual_validates_and_records_model_version(cli
     call = client.return_value.models.generate_content
     call.return_value.text = '{"tool_name":"request_vital_signs","parameters":{},"rationale":"Check BP"}'
     call.return_value.model_version = "gemini-3.5-flash-lite-001"
+    call.return_value.usage_metadata = type(
+        "Usage", (), {"prompt_token_count": 80, "candidates_token_count": 20, "total_token_count": 100}
+    )()
 
     validated, meta = provider.generate_structured(
         [{"role": "user", "content": "Propose next tool"}],
@@ -119,6 +122,7 @@ def test_gemini_generate_structured_dual_validates_and_records_model_version(cli
     assert meta == {
         "requested_model": "gemini-3.5-flash-lite",
         "returned_model_version": "gemini-3.5-flash-lite-001",
+        "usage": {"input_tokens": 80, "output_tokens": 20, "total_tokens": 100},
     }
     assert "properties" in call.call_args.kwargs["config"].response_schema
     client.return_value.close.assert_called_once()
