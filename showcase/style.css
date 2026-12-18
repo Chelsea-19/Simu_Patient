@@ -37,8 +37,31 @@ nav button[aria-current=step]{background:var(--tint);box-shadow:inset 3px 0 var(
 .dot{margin-left:auto;width:8px;height:8px;border-radius:50%;background:#c85e22;flex-shrink:0}
 article{padding:28px 34px;min-width:0;overflow-wrap:anywhere}
 .meta{justify-content:space-between;letter-spacing:.6px;flex-wrap:wrap}
-.badge{padding:4px 9px;background:var(--tint);border-radius:6px}
+.badge{padding:4px 9px;background:var(--tint);border-radius:6px;display:inline-block}
 .warn{color:#923c0b;background:#ffeddc}
+.muted-badge{color:#475569;background:#e2e8f0}
+h3{font-size:17px;line-height:1.3;margin:0 0 10px;color:var(--ink)}
+.table-wrap{overflow-x:auto;margin:18px 0;border:1px solid var(--line);border-radius:14px;background:white}
+.gov-table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:680px}
+.gov-table th,.gov-table td{padding:11px 13px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+.gov-table th{background:#f1f7f5;font:600 11.5px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.6px;color:#2c4d4f}
+.gov-table tr:last-child td{border-bottom:0}
+.cards-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}
+.card-box{background:white;border:1px solid var(--line);border-radius:14px;padding:18px 20px;min-width:0;overflow-wrap:anywhere}
+.card-box p{font-size:14px;margin-bottom:10px}
+.bar-row{margin:10px 0}
+.bar-head{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:600;margin-bottom:4px;flex-wrap:wrap}
+.bar-track{height:10px;background:#e6efed;border-radius:6px;overflow:hidden}
+.bar-fill{height:100%;border-radius:6px;background:var(--brand)}
+.bar-fill.amber{background:#c85e22}
+.bar-fill.red{background:#dc2626}
+.stage-chain{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px;align-items:center}
+.stage-pill{font:600 11px/1.3 var(--mono);padding:4px 8px;border-radius:6px;background:#edf7f4;color:#0b4f47;border:1px solid #bfe3da}
+.stage-arrow{color:#647a7a;font-size:12px}
+.mini-list{margin:8px 0 0;padding-left:18px;font-size:13.5px;color:var(--text)}
+.mini-list li{margin-bottom:6px}
+.jump-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.jump-row button{padding:7px 11px;font-size:13px}
 .state{display:flex;align-items:center;gap:15px;border:1px solid var(--line);border-radius:12px;padding:17px;margin:20px 0;flex-wrap:wrap}
 .state div{flex:1;font-weight:600}
 .state small,dt{display:block;font-size:12px;color:var(--text);font-weight:500}
@@ -64,6 +87,7 @@ footer.wrap{font-size:13px;color:var(--text);justify-content:space-between;paddi
   select{width:100%;max-width:100%}
   .chooser button{flex:auto;padding:10px 5px;font-size:13px}
   #metrics{grid-template-columns:1fr 1fr}
+  .cards-2{grid-template-columns:1fr}
   .bar{height:62px;gap:7px}.repo{display:none}.brand{font-size:18px;gap:6px}
   .primary{padding:8px;font-size:13px}
   .intro{padding:26px 0 20px}
