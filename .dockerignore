@@ -1,0 +1,16 @@
+**
+!requirements.txt
+!streamlit_app.py
+!app/
+!app/**/*.py
+!app/*.py
+!case_templates/
+!case_templates/**
+!assets/
+!assets/demo_traces/
+!assets/demo_traces/**
+!.streamlit/
+!.streamlit/config.toml
+**/.env*
+**/secrets.toml
+**/*.db*

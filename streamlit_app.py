@@ -1,5 +1,7 @@
 """Training runtime. The static walkthrough runs independently on GitHub Pages."""
 
+import os
+
 import streamlit as st
 
 from app.core.config import get_settings
@@ -29,6 +31,11 @@ def main() -> None:
     st.markdown(
         "[Explore recorded agent runs →](https://chelsea-19.github.io/Simu_Patient/)"
     )
+    if os.getenv("DEMO_PROJECT"):
+        st.info("Live Gemini demo · Synthetic inputs are sent to Google. "
+                "Temporary sessions reset when the server restarts. "
+                "Shared limits: 5 requests/min and 80/day (UTC). "
+                "Use the recorded runs above if the live model is unavailable.")
     if settings.selected_provider == "gemini" and not (
         settings.resolved_gemini_api_key and settings.GEMINI_MODEL
     ):

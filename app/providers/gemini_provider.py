@@ -1,5 +1,6 @@
 """Stateless text adapter. The domain router retains all tool and transition authority."""
 import json
+import os
 
 from app.core.config import get_settings
 from app.core.exceptions import LLMGenerationError
@@ -56,6 +57,11 @@ class GeminiProvider(BaseLLMProvider):
             }
             if response_schema is not None:
                 config_kwargs["response_json_schema"] = response_schema
+            if os.getenv("DEMO_PROJECT"):
+                from app.providers.demo_quota import reserve
+
+                reserve(messages)
+                config_kwargs["max_output_tokens"] = 2048
             config = types.GenerateContentConfig(**config_kwargs)
             client = self._client()
             reply = client.models.generate_content(model=self._model, contents=contents, config=config)

@@ -2,7 +2,9 @@
 
 **A governed medical-education simulation agent where LLMs propose actions, deterministic Python enforces clinical stage permissions and safety blocks, and every encounter is atomically logged and replayable.**
 
-[**Interactive Agent Lab (GitHub Pages)**](https://chelsea-19.github.io/Simu_Patient/) · [**4-Tier Benchmark Results**](evaluation/results/live_gemini_30_benchmark.json) · [**Live Streamlit Simulator**](https://simupatient-1.streamlit.app/) · [**64-Second Tour**](https://chelsea-19.github.io/Simu_Patient/walkthrough.mp4) · [**CI & Pages Workflow**](https://github.com/Chelsea-19/Simu_Patient/actions/workflows/verify.yml)
+[**Interactive Agent Lab (GitHub Pages)**](https://chelsea-19.github.io/Simu_Patient/) · [**4-Tier Benchmark Results**](evaluation/results/live_gemini_30_benchmark.json) · [**Live Gemini Simulator (Cloud Run)**](https://simupatient-ajmiwki7yq-as.a.run.app/) · [**64-Second Tour**](https://chelsea-19.github.io/Simu_Patient/walkthrough.mp4) · [**CI & Pages Workflow**](https://github.com/Chelsea-19/Simu_Patient/actions/workflows/verify.yml)
+
+The live simulator starts on demand in Singapore. Use fictional inputs only. Google processes dialogue prompts. Sessions are temporary and the shared quota is 5 model calls per minute and 80 per UTC day. The Agent Lab works independently of the live service. [Deployment notes](docs/engineering.md#cloud-run)
 
 ---
 

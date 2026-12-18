@@ -47,3 +47,11 @@ The first command needs no API key. The other commands require a configured prov
 3. [Trace projection](../app/services/trace_view.py)
 4. [End-to-end Streamlit session test](../tests/test_workbench.py)
 5. [Boundary and data minimization tests](../tests/test_agent_contracts.py)
+
+## Cloud Run
+
+The public simulator runs the Dockerfile in Singapore with 1 vCPU, 1 GiB RAM, 0–1 instances, concurrency 16 and a 60-minute WebSocket timeout. A first visit may incur a cold start. SQLite lives in /tmp and may disappear on restart. Save synthetic traces before leaving. Firestore stores only the shared quota counters. The live service uses Gemini and remains separate from the optional Community Cloud deployment.
+
+Build from a clean tracked source archive. Keep local secrets, databases and session exports out of the upload. Set LLM_PROVIDER=gemini, GEMINI_MODEL=gemini-3.5-flash-lite and DEMO_PROJECT to the runtime project. Inject GEMINI_API_KEY from Secret Manager. Grant the dedicated runtime identity access to that secret and Firestore. The image installs the Firestore client in addition to requirements.txt. The quota is reserved transactionally before each attempt, including failed requests. If quota storage fails, generation stops.
+
+Pages CI does not deploy Cloud Run. For a new release, build a tagged image in Cloud Build, deploy a tagged revision without traffic, verify the health endpoint /_stcore/health and a synthetic chat turn, then promote it. To roll back, route all traffic to the prior known-good revision. On the first release, disable public invocation and point visitors to the recorded Agent Lab if the simulator fails.

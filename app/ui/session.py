@@ -121,8 +121,8 @@ def render_session() -> None:
         st.markdown(f"**Model:** `{provider_model_label()}`")
         st.markdown(f"**Role:** `{settings.APP_ROLE}`")
         st.caption(
-            "Session data is saved to local SQLite. On Streamlit Community Cloud, "
-            "it resets when the app sleeps."
+            "Session data is saved to local SQLite. "
+            "Hosted sessions may reset on restart."
         )
 
     st.sidebar.divider()
