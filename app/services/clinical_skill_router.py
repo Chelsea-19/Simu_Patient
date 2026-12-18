@@ -549,7 +549,8 @@ class ClinicalSkillRouter:
         state.evidence_unlocked.append(evidence)
         state.actions_taken.append(tool_name)
         state.elapsed_time += config.time_cost
-        if state.current_stage != success_stage and self.machine.can_transition(
+        # Fetching late evidence should never count as an explicit stage revision.
+        if STAGE_ORDER[state.current_stage] < STAGE_ORDER[success_stage] and self.machine.can_transition(
             state.current_stage,
             success_stage,
         ):
