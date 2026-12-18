@@ -7,9 +7,9 @@ import pytest
 def reset_runtime_state(monkeypatch):
     """Keep cached settings and database engines isolated between tests."""
     monkeypatch.setenv("PYTHONDONTWRITEBYTECODE", "1")
-    monkeypatch.delenv("LLM_PROVIDER", raising=False)
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
-    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.setenv("LLM_PROVIDER", "mock")
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setenv("GOOGLE_API_KEY", "")
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.delenv("APP_ROLE", raising=False)
 

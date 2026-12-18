@@ -17,6 +17,13 @@ async function test() {
       const fits = async () => assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       await fits();
       assert.match(await panel(),/Block completion/);
+      const govText = await page.locator("#governance-explorer").innerText();
+      assert.match(govText, /Tier 1 · Offline Stratified \(n=300\)/);
+      assert.match(govText, /Tier 2 · Live Smoke \(n=4\)/);
+      assert.match(govText, /Tier 3 · Live Stratified \(n=30\)/);
+      assert.match(govText, /Proposal vs Actual Execution/);
+      assert.match(govText, /Honest Failure Analysis/);
+      assert.match(govText, /NOT_RUN/);
       await page.click("#next");
       assert.match(await panel(),/Review ECG/);
       await page.click("#back");

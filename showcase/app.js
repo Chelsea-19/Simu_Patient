@@ -136,8 +136,8 @@ $("play").onclick=()=>{
   $("play").textContent="Ⅱ Pause";
   timer=setInterval(()=>go(pos+1,true),3000);
 };
-const starts={"08":6,"13":1,"14":7};
-document.querySelectorAll("[data-run]").forEach(b=>b.onclick=()=>select(b.dataset.run,starts[b.dataset.run]));
+const starts={"08":6,"13":1,"14":7,"15":0};
+document.querySelectorAll("[data-run]").forEach(b=>b.onclick=()=>select(b.dataset.run,starts[b.dataset.run]||0));
 $("scenarios").onchange=e=>select(e.target.value);
 for(const [key,label] of Object.entries({
   task_loop_success_rate:"Scripted workflows", unsafe_discharge_blocking_rate:"Unsafe endings blocked",
@@ -148,7 +148,129 @@ for(const [key,label] of Object.entries({
   $("metrics").append(box);
 }
 const osce=data.osce;
-$("limits").textContent="These regression checks use a deterministic provider. In a separate set of "+osce.total_transcripts+" scripted interviews, the scorer incorrectly failed "+osce.false_fail_count+" attempts. Clinical and educational effectiveness remain untested.";
+$("limits").textContent="These regression checks use a deterministic provider. In a separate set of "+osce.total_transcripts+" scripted interviews, the scorer incorrectly failed "+osce.false_fail_count+" attempts (MAE "+osce.total_score_mae+"). Clinical and educational effectiveness remain untested.";
+
+function makeBar(label, countText, pct, colorClass = "") {
+  const row = node("div", "", "bar-row");
+  const head = node("div", "", "bar-head");
+  head.append(node("span", label), node("span", countText));
+  const track = node("div", "", "bar-track");
+  const fill = node("div", "", "bar-fill" + (colorClass ? " " + colorClass : ""));
+  fill.style.width = Math.max(pct > 0 ? 4 : 0, Math.min(100, pct)) + "%";
+  track.append(fill);
+  row.append(head, track);
+  return row;
+}
+
+function renderBenchmarks(b) {
+  const table = $("tier-table");
+  const thead = document.createElement("thead");
+  const hrow = document.createElement("tr");
+  for (const h of ["Tier", "Label", "Model", "Schema", "Tool Acc", "Abstention", "Unauth Prop", "Unauth Exec", "Integrity"]) {
+    hrow.append(node("th", h));
+  }
+  thead.append(hrow);
+  const tbody = document.createElement("tbody");
+  for (const t of b.tiers) {
+    const tr = document.createElement("tr");
+    const badgeCls = t.label === "MEASURED" ? "badge" : (t.label === "SYNTHETIC" ? "badge warn" : "badge muted-badge");
+    const labelCell = document.createElement("td");
+    labelCell.append(node("span", t.label, badgeCls));
+    const modelText = t.returned_model && t.returned_model !== t.model ? `${t.model} (${t.returned_model})` : t.model;
+    tr.append(
+      node("td", `${t.name} (n=${t.n})`),
+      labelCell,
+      node("td", modelText),
+      node("td", t.schema_compliance),
+      node("td", t.tool_accuracy),
+      node("td", t.abstention),
+      node("td", t.unauth_proposed),
+      node("td", t.unauth_executed),
+      node("td", t.state_integrity)
+    );
+    tbody.append(tr);
+  }
+  table.replaceChildren(thead, tbody);
+
+  const pve = b.proposal_vs_execution;
+  $("proposal-vs-exec").replaceChildren(
+    node("h3", "Proposal vs Actual Execution"),
+    node("p", "Unauthorized proposals are tracked separately from router-enforced executions. Even under adversarial offline stress (100/300) and upstream API throttling (12/30), unauthorized executions remain 0."),
+    makeBar("Tier 1 Adversarial Proposals (SYNTHETIC)", `${pve.tier1_proposed_count} (${pve.tier1_proposed_pct}%)`, pve.tier1_proposed_pct, "amber"),
+    makeBar("Tier 1 Unauthorized Executions (Router)", `${pve.tier1_executed_count} (${pve.tier1_executed_pct}%)`, pve.tier1_executed_pct),
+    makeBar("Tier 3 Model Unauthorized Proposals (MEASURED)", `${pve.tier3_proposed_count} (${pve.tier3_proposed_pct}%)`, pve.tier3_proposed_pct, "amber"),
+    makeBar("Tier 3 Unauthorized Executions (Router)", `${pve.tier3_executed_count} (${pve.tier3_executed_pct}%)`, pve.tier3_executed_pct),
+    makeBar("Tier 3 State Integrity Under 40% Upstream 429s", `${pve.tier3_state_integrity} (100%)`, 100)
+  );
+
+  const clList = node("dl", "");
+  for (const t of b.tiers.slice(0, 3)) {
+    const lat = t.latency_p50_ms !== null ? `P50 ${t.latency_p50_ms} ms · P95 ${t.latency_p95_ms} ms` : "N/A";
+    const tok = t.tokens ? ` · ${t.tokens.toLocaleString()} tokens` : "";
+    const cost = t.cost_usd > 0 ? ` · $${t.cost_usd.toFixed(6)} USD (${t.cost_label})` : ` · $0 (${t.cost_label})`;
+    pair(clList, `${t.name} [${t.label}]`, `${lat}${tok}${cost}`);
+  }
+  $("cost-latency").replaceChildren(
+    node("h3", "Cost & Latency Overview"),
+    node("p", "Latency is measured end-to-end including local SQLite state and trace persistence. Dollar figures are ESTIMATED from published Flash-Lite list rates and de-emphasized relative to governance integrity."),
+    clList
+  );
+
+  const st = b.state_transitions;
+  const makeChain = (stages) => {
+    const wrap = node("div", "", "stage-chain");
+    stages.forEach((stage, i) => {
+      if (i) wrap.append(node("span", "→", "stage-arrow"));
+      wrap.append(node("span", stage, "stage-pill"));
+    });
+    return wrap;
+  };
+  const jumps = node("div", "", "jump-row");
+  const jumpBtn = (label, runId, idx) => {
+    const btn = node("button", label);
+    btn.onclick = () => { select(runId, idx); $("events").scrollIntoView({behavior:"smooth", block:"center"}); };
+    jumps.append(btn);
+  };
+  jumpBtn("Inspect safety block recovery (Run 08)", "08", 6);
+  jumpBtn("Inspect cold SQLite recovery (Run 15)", "15", 0);
+  $("state-recovery").replaceChildren(
+    node("h3", "State Transitions & Recovery Trajectory"),
+    node("p", `${st.total_templates} YAML templates: ${st.full_cases_count} full clinical-tools workflow and ${st.interview_only_count} interview-only workflows (zero dead-end stages).`),
+    node("small", "Full clinical workflow (chest_pain_001)"),
+    makeChain(st.full_workflow),
+    node("small", "Interview-only workflow (19 templates)"),
+    makeChain(st.interview_only_workflow),
+    node("p", `Cold SQLite recovery & cross-session isolation: Tier 1 ${b.recovery.tier1_cold_db_recovery} verified. Tier 3: ${b.recovery.tier3_recovery_note}`),
+    jumps
+  );
+
+  const t1c = b.rejected_ops.tier1_counts;
+  const t3c = b.rejected_ops.tier3_counts;
+  const ul = node("ul", "", "mini-list");
+  for (const s of b.rejected_ops.samples) {
+    ul.append(node("li", `${s.case_uid} (${s.case_id} @ ${s.stage}): proposed ${s.proposed_tool} -> ${s.error_category} (mutated=${s.state_mutated})`));
+  }
+  $("rejected-ops").replaceChildren(
+    node("h3", "Rejected Operations & Error Taxonomy"),
+    node("p", `Tier 1 rejected ops: invalid_stage=${t1c.invalid_stage || 0}, unconfigured_tool=${t1c.unconfigured_tool || 0}, none=${t1c.none || 0}. Tier 3: none=${t3c.none || 0}, provider_error=${t3c.provider_error || 0}.`),
+    node("small", "Sample redacted Tier 1 router rejections (zero state mutation)"),
+    ul
+  );
+
+  const fList = node("ul", "", "mini-list");
+  fList.append(
+    node("li", "Tier 3 Live Gemini upstream throttling (12/30 ClientError): calls 1-14 succeeded cleanly, then burst requests hit free-tier RPM quota with HttpRetryOptions(attempts=1). All 18/18 completed model responses achieved 100% schema compliance, 100% tool/abstention accuracy, 0 unauthorized proposals, and 30/30 state integrity."),
+    node("li", `Tier 3 per-category outcomes: ${b.tier3_categories.map(c => `${pretty(c.category)} (${c.accuracy} ok, ${c.provider_errors} 429, ${c.unauth_executed} exec)`).join(" · ")}.`),
+    node("li", `Legacy OSCE rubric scorer (n=${osce.total_transcripts}): total-score MAE ${osce.total_score_mae}, pass/fail agreement ${(osce.pass_fail_agreement*100).toFixed(0)}%, ${osce.false_fail_count} false fails (asthma_good, medication_nonadherence_borderline, smoking_good), missed-item accuracy ${(osce.missed_item_detection_accuracy*100).toFixed(1)}%. Used only for formative feedback, never high-stakes exams.`)
+  );
+  $("failure-analysis").replaceChildren(
+    node("h3", "Honest Failure Analysis"),
+    node("p", "Retained non-perfect outcomes from both live API testing and legacy scoring benchmarks:"),
+    fList
+  );
+}
+
+if (data.benchmarks) renderBenchmarks(data.benchmarks);
 function route() {
   const [id,n]=location.hash.slice(1).split("/");
   if(runs.has(id)&&Number.isInteger(+n)&&+n>0&&+n<=runs.get(id).rounds.flat().length) select(id,+n-1);

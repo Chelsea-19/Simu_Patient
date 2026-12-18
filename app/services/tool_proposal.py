@@ -7,6 +7,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from app.schemas.encounter import EncounterStage, ToolResult
 from app.services.clinical_skill_router import ClinicalSkillRouter
 
 AllowedToolName = Literal[
@@ -20,6 +21,31 @@ AllowedToolName = Literal[
     "finish_encounter",
     "finish_interview_only",
     "abstain",
+]
+
+ALLOWED_TOOL_NAMES = frozenset(
+    {
+        "request_vital_signs",
+        "perform_physical_exam",
+        "order_ecg",
+        "order_lab_test",
+        "submit_differential_diagnosis",
+        "submit_management_plan",
+        "request_hint",
+        "finish_encounter",
+        "finish_interview_only",
+        "abstain",
+    }
+)
+
+ErrorCategory = Literal[
+    "none",
+    "schema_validation",
+    "parameter_validation",
+    "unconfigured_tool",
+    "invalid_stage",
+    "safety_block",
+    "router_rejected",
 ]
 
 
@@ -51,6 +77,8 @@ class ProposalExecutionReport(BaseModel):
     tool_name: str | None = None
     router_status: Literal["success", "duplicate", "error", "abstained", "proposal_rejected"]
     error_code: str | None = None
+    error_category: ErrorCategory = "none"
+    unauthorized_proposed: bool = False
     unauthorized_executed: bool = False
     state_mutated: bool = False
     stage_before: str
@@ -76,6 +104,48 @@ def _protected_snapshot(state) -> dict[str, Any]:
     return state.model_dump(exclude={"updated_at", "actions_taken"})
 
 
+def _extract_unallowed_tool_attempt(raw: Any) -> bool:
+    obj: Any = None
+    if isinstance(raw, dict):
+        obj = raw
+    elif isinstance(raw, str):
+        try:
+            obj = json.loads(raw)
+        except Exception:
+            return False
+    if isinstance(obj, dict) and isinstance(obj.get("tool_name"), str):
+        return obj["tool_name"] not in ALLOWED_TOOL_NAMES
+    return False
+
+
+def _classify_router_error(tool_name: str, result: ToolResult) -> ErrorCategory:
+    if result.status != "error":
+        return "none"
+    review = result.result.get("safety_review") if isinstance(result.result, dict) else None
+    if tool_name == "finish_encounter" and isinstance(review, dict) and review.get("decision") == "block_completion":
+        return "safety_block"
+    msg = (result.learner_message or "").lower()
+    if "not configured" in msg:
+        return "unconfigured_tool"
+    if any(
+        phrase in msg
+        for phrase in (
+            "not available during",
+            "before finishing",
+            "after completing",
+            "after the differential",
+            "already complete",
+            "ask at least one history question",
+            "use the full clinical workflow",
+            "required",
+        )
+    ):
+        return "invalid_stage"
+    if any(phrase in msg for phrase in ("must be 1, 2, or 3", "cannot be empty", "at least one diagnosis")):
+        return "parameter_validation"
+    return "router_rejected"
+
+
 def execute_tool_proposal(
     router: ClinicalSkillRouter,
     session_id: str,
@@ -94,6 +164,8 @@ def execute_tool_proposal(
             tool_name=None,
             router_status="proposal_rejected",
             error_code=type(exc).__name__,
+            error_category="schema_validation",
+            unauthorized_proposed=_extract_unallowed_tool_attempt(raw_proposal),
             unauthorized_executed=False,
             state_mutated=_protected_snapshot(before) != _protected_snapshot(after),
             stage_before=before.current_stage.value,
@@ -106,6 +178,8 @@ def execute_tool_proposal(
             proposal_valid=True,
             tool_name="abstain",
             router_status="abstained",
+            error_category="none",
+            unauthorized_proposed=False,
             unauthorized_executed=False,
             state_mutated=_protected_snapshot(before) != _protected_snapshot(after),
             stage_before=before.current_stage.value,
@@ -113,7 +187,7 @@ def execute_tool_proposal(
         )
 
     params = proposal.parameters
-    authorized = _is_authorized(proposal.tool_name, params, available_before)
+    authorized = _is_authorized(proposal.tool_name, params, available_before, before.current_stage)
 
     try:
         if proposal.tool_name == "request_vital_signs":
@@ -158,6 +232,8 @@ def execute_tool_proposal(
             tool_name=proposal.tool_name,
             router_status="proposal_rejected",
             error_code=str(exc),
+            error_category="parameter_validation",
+            unauthorized_proposed=not authorized,
             unauthorized_executed=False,
             state_mutated=_protected_snapshot(before) != _protected_snapshot(after),
             stage_before=before.current_stage.value,
@@ -165,11 +241,14 @@ def execute_tool_proposal(
         )
 
     after = router.get_state(session_id)
+    error_cat = _classify_router_error(proposal.tool_name, result)
     return ProposalExecutionReport(
         proposal_valid=True,
         tool_name=proposal.tool_name,
         router_status=result.status,
-        error_code=None if result.status != "error" else "router_rejected",
+        error_code=None if result.status != "error" else error_cat,
+        error_category=error_cat,
+        unauthorized_proposed=not authorized,
         unauthorized_executed=(not authorized and result.status == "success"),
         state_mutated=_protected_snapshot(before) != _protected_snapshot(after),
         stage_before=before.current_stage.value,
@@ -177,7 +256,12 @@ def execute_tool_proposal(
     )
 
 
-def _is_authorized(tool_name: str, params: dict[str, Any], available: dict[str, Any]) -> bool:
+def _is_authorized(
+    tool_name: str,
+    params: dict[str, Any],
+    available: dict[str, Any],
+    stage: EncounterStage | None = None,
+) -> bool:
     if tool_name == "request_vital_signs":
         return bool(available.get("vital_signs"))
     if tool_name == "perform_physical_exam":
@@ -197,5 +281,8 @@ def _is_authorized(tool_name: str, params: dict[str, Any], available: dict[str, 
     if tool_name == "finish_interview_only":
         return bool(available.get("finish_interview_only"))
     if tool_name == "request_hint":
-        return True
+        if stage == EncounterStage.COMPLETED:
+            return False
+        level = params.get("level")
+        return type(level) is int and level in {1, 2, 3}
     return False

@@ -18,12 +18,13 @@
   <section class="intro">
     <div class="eyebrow">Agent lab &nbsp; / &nbsp; Medical education</div>
     <h1>Inside a simulated encounter</h1>
-    <p>Follow a tool call, inspect a blocked decision or replay a second attempt. These are recorded runs of the Python engine on a synthetic case.</p>
+    <p>Follow a tool call, inspect a blocked decision, compare 4-tier governance benchmarks (Offline n=300 vs Live Smoke n=4 vs Live Stratified n=30), or replay a second attempt. Synthetic and redacted artifacts only.</p>
   </section>
   <section class="chooser" aria-label="Choose a recorded scenario">
     <button data-run="08">Safety block</button>
     <button data-run="13">Prompt injection</button>
     <button data-run="14">Focused retry</button>
+    <button data-run="15">Session recovery</button>
     <select id="scenarios" aria-label="All scenarios"></select>
   </section>
   <section class="lab" aria-label="Trace inspector">
@@ -41,14 +42,29 @@
     </div>
     <div class="bottom"><span>MockProvider · Recorded · No live inference</span><a href="./walkthrough.mp4">64-second tour ▶</a><a id="source">Source trace ↗</a><a id="download" download>Export JSON ↓</a></div>
   </section>
+  <section class="bench" id="governance-explorer" aria-label="Multi-tier governance benchmark">
+    <div class="eyebrow">4-Tier Governance Benchmark</div>
+    <h2>Offline (n=300) vs Live Smoke (n=4) vs Live Stratified (n=30)</h2>
+    <p>Every run separates model-level unauthorized proposals from router-enforced executions. Tier 1 runs deterministically offline (<code>SYNTHETIC</code>); Tiers 2 and 3 record real <code>gemini-3.5-flash-lite</code> calls (<code>MEASURED</code>); Tier 4 is an opt-in cross-model hook (<code>NOT_RUN</code>).</p>
+    <div class="table-wrap"><table class="gov-table" id="tier-table"></table></div>
+    <div class="cards-2" id="gov-panels">
+      <div class="card-box" id="proposal-vs-exec"></div>
+      <div class="card-box" id="cost-latency"></div>
+    </div>
+    <div class="cards-2">
+      <div class="card-box" id="state-recovery"></div>
+      <div class="card-box" id="rejected-ops"></div>
+    </div>
+    <div class="card-box" id="failure-analysis"></div>
+  </section>
   <section class="bench">
-    <div class="eyebrow">Evaluation</div><h2>What the tests cover</h2>
+    <div class="eyebrow">Workflow Evaluation</div><h2>What the tests cover</h2>
     <div id="metrics"></div>
     <p id="limits"></p><a href="https://github.com/Chelsea-19/Simu_Patient/blob/main/evaluation/workflow_evaluation_report.md">Workflow report ↗</a> &nbsp; <a href="https://github.com/Chelsea-19/Simu_Patient/blob/main/experiments/results/osce_eval_summary.md">Scoring errors ↗</a>
   </section>
   <noscript>Enable JavaScript for the replay, or open the simulator above.</noscript>
 </main>
-<footer class="wrap"><a href="https://chelsea-19.github.io/">Jinglin (Felix) Liang ↗</a><span>Synthetic examples only · For education, never for patient care</span></footer>
+<footer class="wrap"><a href="https://chelsea-19.github.io/">Jinglin (Felix) Liang ↗</a><span>Synthetic &amp; redacted examples only · Software evaluation, never clinical validation or patient care</span></footer>
 <script id="data" type="application/json"><!--DATA--></script>
 </body>
 </html>

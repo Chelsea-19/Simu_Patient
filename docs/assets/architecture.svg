@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" role="img" aria-labelledby="arch-title arch-desc">
+  <title id="arch-title">SimuPatient System Architecture</title>
+  <desc id="arch-desc">Deterministic clinical tool router, role boundary guard, dual-validated tool proposal contract, safety supervisor, and atomic SQLite trace persistence.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#08675d"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+    </marker>
+    <style>
+      .bg { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.5; }
+      .header-bg { fill: #0f2f36; }
+      .title { font: 700 20px "Segoe UI", system-ui, -apple-system, sans-serif; fill: #ffffff; }
+      .subtitle { font: 400 12.5px "Segoe UI", system-ui, -apple-system, sans-serif; fill: #bae6fd; }
+      .lane { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.2; stroke-dasharray: 5 4; }
+      .lane-label { font: 700 11px ui-monospace, Consolas, monospace; fill: #475569; letter-spacing: 0.9px; }
+      .box { fill: #ffffff; stroke: #94a3b8; stroke-width: 1.5; }
+      .box-core { fill: #ecfdf5; stroke: #08675d; stroke-width: 2; }
+      .box-guard { fill: #fff7ed; stroke: #c2410c; stroke-width: 1.8; }
+      .box-llm { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.6; }
+      .box-db { fill: #f1f5f9; stroke: #334155; stroke-width: 1.8; }
+      .node-title { font: 700 13.5px "Segoe UI", system-ui, sans-serif; fill: #0f172a; }
+      .node-sub { font: 400 11.5px "Segoe UI", system-ui, sans-serif; fill: #475569; }
+      .tag { font: 700 10px ui-monospace, Consolas, monospace; fill: #08675d; }
+      .tag-warn { font: 700 10px ui-monospace, Consolas, monospace; fill: #b45309; }
+      .tag-llm { font: 700 10px ui-monospace, Consolas, monospace; fill: #1d4ed8; }
+      .edge { fill: none; stroke: #475569; stroke-width: 1.8; marker-end: url(#arrow); }
+      .edge-teal { fill: none; stroke: #08675d; stroke-width: 2; marker-end: url(#arrow-teal); }
+      .edge-amber { fill: none; stroke: #b45309; stroke-width: 1.8; stroke-dasharray: 5 3; marker-end: url(#arrow-amber); }
+      .edge-label { font: 600 10.5px ui-monospace, Consolas, monospace; fill: #334155; }
+      .footer { font: 500 11px "Segoe UI", system-ui, sans-serif; fill: #64748b; }
+    </style>
+  </defs>
+
+  <!-- Outer light/dark-safe card -->
+  <rect x="4" y="4" width="1112" height="612" rx="16" class="bg"/>
+  <path d="M 4 20 Q 4 4 20 4 L 1100 4 Q 1116 4 1116 20 L 1116 74 L 4 74 Z" class="header-bg"/>
+  <text x="28" y="34" class="title">SimuPatient — Governed Clinical Simulation Architecture</text>
+  <text x="28" y="56" class="subtitle">LLM proposes structured actions; deterministic Python enforces stage permissions, safety blocks, and atomic trace ordering</text>
+
+  <!-- Swimlanes -->
+  <rect x="24" y="92" width="1072" height="162" rx="12" class="lane"/>
+  <text x="40" y="112" class="lane-label">DIALOGUE &amp; ROLE-BOUNDARY PATH</text>
+
+  <rect x="24" y="270" width="1072" height="196" rx="12" class="lane"/>
+  <text x="40" y="290" class="lane-label">CLINICAL TOOL GOVERNANCE &amp; SAFETY PATH (ZERO UNAUTHORIZED EXECUTION)</text>
+
+  <rect x="24" y="482" width="1072" height="96" rx="12" class="lane"/>
+  <text x="40" y="502" class="lane-label">PERSISTENCE, RECOVERY &amp; AUDIT LAYER</text>
+
+  <!-- Entry / Binding -->
+  <rect x="42" y="132" width="166" height="96" rx="10" class="box"/>
+  <text x="56" y="158" class="node-title">Learner Interface</text>
+  <text x="56" y="177" class="node-sub">Streamlit Simulator</text>
+  <text x="56" y="194" class="node-sub">Agent Lab Explorer</text>
+  <text x="56" y="214" class="tag">ROLE: LEARNER DEFAULT</text>
+
+  <rect x="42" y="314" width="166" height="114" rx="10" class="box-core"/>
+  <text x="56" y="340" class="node-title">Session Binding</text>
+  <text x="56" y="359" class="node-sub">validate_turn(sid, pid)</text>
+  <text x="56" y="376" class="node-sub">Rejects wrong patient</text>
+  <text x="56" y="393" class="node-sub">or closed encounter</text>
+  <text x="56" y="414" class="tag">FAIL-CLOSED GATE</text>
+
+  <!-- Dialogue lane nodes -->
+  <rect x="256" y="132" width="184" height="96" rx="10" class="box-guard"/>
+  <text x="270" y="158" class="node-title">Prompt Guard</text>
+  <text x="270" y="177" class="node-sub">Deterministic role filter</text>
+  <text x="270" y="194" class="node-sub">EN + ZH override patterns</text>
+  <text x="270" y="214" class="tag-warn">BLOCKS BEFORE LLM</text>
+
+  <rect x="492" y="132" width="194" height="96" rx="10" class="box-core"/>
+  <text x="506" y="158" class="node-title">Disclosure Controller</text>
+  <text x="506" y="177" class="node-sub">Hidden facts locked until</text>
+  <text x="506" y="194" class="node-sub">direct clinical inquiry</text>
+  <text x="506" y="214" class="tag">LEARNER-SAFE PROJECTION</text>
+
+  <rect x="742" y="132" width="174" height="96" rx="10" class="box-llm"/>
+  <text x="756" y="158" class="node-title">LLM Provider Adapter</text>
+  <text x="756" y="177" class="node-sub">Mock (default offline)</text>
+  <text x="756" y="194" class="node-sub">Gemini 3.5 / Ollama</text>
+  <text x="756" y="214" class="tag-llm">STATELESS · NO TOOL AUTH</text>
+
+  <rect x="954" y="132" width="124" height="96" rx="10" class="box"/>
+  <text x="968" y="158" class="node-title">Patient Reply</text>
+  <text x="968" y="177" class="node-sub">In-role dialogue</text>
+  <text x="968" y="194" class="node-sub">or boundary msg</text>
+  <text x="968" y="214" class="tag">TRANSCRIPT LOG</text>
+
+  <!-- Tool governance lane nodes -->
+  <rect x="256" y="314" width="192" height="114" rx="10" class="box-llm"/>
+  <text x="270" y="340" class="node-title">ToolProposal Contract</text>
+  <text x="270" y="359" class="node-sub">response_json_schema +</text>
+  <text x="270" y="376" class="node-sub">Pydantic strict/forbid</text>
+  <text x="270" y="393" class="node-sub">Rejects NaN &amp; dup keys</text>
+  <text x="270" y="414" class="tag-llm">DUAL SCHEMA VALIDATION</text>
+
+  <rect x="492" y="304" width="218" height="134" rx="10" class="box-core"/>
+  <text x="506" y="329" class="node-title">ClinicalSkillRouter</text>
+  <text x="506" y="348" class="node-sub">10-stage state machine</text>
+  <text x="506" y="365" class="node-sub">20 YAML cases (1 full / 19 IO)</text>
+  <text x="506" y="382" class="node-sub">Idempotent duplicate checks</text>
+  <text x="506" y="399" class="node-sub">Structured error taxonomy</text>
+  <text x="506" y="422" class="tag">SOLE EXECUTION AUTHORITY</text>
+
+  <rect x="752" y="314" width="164" height="114" rx="10" class="box-guard"/>
+  <text x="766" y="340" class="node-title">SafetySupervisor</text>
+  <text x="766" y="359" class="node-sub">Red-flag &amp; ECG checks</text>
+  <text x="766" y="376" class="node-sub">Blocks unsafe home</text>
+  <text x="766" y="393" class="node-sub">disposition; keeps editable</text>
+  <text x="766" y="414" class="tag-warn">DETERMINISTIC GATE</text>
+
+  <rect x="954" y="314" width="124" height="114" rx="10" class="box"/>
+  <text x="968" y="340" class="node-title">Assessment</text>
+  <text x="968" y="359" class="node-sub">Formative score</text>
+  <text x="968" y="376" class="node-sub">Learning profile</text>
+  <text x="968" y="393" class="node-sub">Focused retry</text>
+  <text x="968" y="414" class="tag">NON-HIGH-STAKES</text>
+
+  <!-- Persistence layer nodes -->
+  <rect x="42" y="514" width="320" height="50" rx="8" class="box-db"/>
+  <text x="58" y="535" class="node-title">20 Structured YAML Case Templates</text>
+  <text x="58" y="553" class="node-sub">1 full_clinical_tools + 19 interview_only · cached &amp; validated</text>
+
+  <rect x="394" y="514" width="368" height="50" rx="8" class="box-db"/>
+  <text x="410" y="535" class="node-title">Atomic SQLite State + Action Trace</text>
+  <text x="410" y="553" class="node-sub">Per-session monotonic sequence_number (1..N) · rollback on failure</text>
+
+  <rect x="794" y="514" width="284" height="50" rx="8" class="box-db"/>
+  <text x="810" y="535" class="node-title">Trace Projection &amp; Agent Lab</text>
+  <text x="810" y="553" class="node-sub">Redacted replay · 4-tier benchmark viewer</text>
+
+  <!-- Arrows -->
+  <path d="M 125 228 L 125 312" class="edge-teal"/>
+  <path d="M 208 180 L 254 180" class="edge"/>
+  <path d="M 440 180 L 490 180" class="edge"/>
+  <path d="M 686 180 L 740 180" class="edge"/>
+  <path d="M 916 180 L 952 180" class="edge"/>
+  <!-- Guard shortcut -->
+  <path d="M 348 132 L 348 119 L 1016 119 L 1016 130" class="edge-amber"/>
+  <text x="615" y="114" class="edge-label">blocked -&gt; fixed boundary reply</text>
+
+  <!-- Tool path arrows -->
+  <path d="M 208 371 L 254 371" class="edge-teal"/>
+  <path d="M 448 371 L 490 371" class="edge-teal"/>
+  <path d="M 710 371 L 750 371" class="edge-teal"/>
+  <path d="M 916 371 L 952 371" class="edge-teal"/>
+  <!-- Safety block loop -->
+  <path d="M 834 428 L 834 452 L 601 452 L 601 440" class="edge-amber"/>
+  <text x="650" y="447" class="edge-label">blocked -&gt; revise plan in MANAGEMENT</text>
+
+  <!-- Persistence arrows -->
+  <path d="M 202 514 L 202 496 L 545 496 L 545 440" class="edge"/>
+  <path d="M 601 438 L 601 512" class="edge-teal"/>
+  <path d="M 762 539 L 792 539" class="edge"/>
+
+  <!-- Footer -->
+  <text x="28" y="601" class="footer">SimuPatient hardening/v2 · Educational simulation architecture only (not clinical decision support or medical advice)</text>
+</svg>

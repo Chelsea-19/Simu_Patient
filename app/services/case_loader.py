@@ -58,7 +58,12 @@ def get_available_cases() -> tuple[ClinicalCaseTemplate, ...]:
 
 def load_case_by_id(case_id: str, case_dir: Path | str = DEFAULT_CASE_TEMPLATE_DIR) -> ClinicalCaseTemplate:
     """Load one case template by case_id."""
-    for case in load_case_templates(case_dir):
+    cases = (
+        get_available_cases()
+        if Path(case_dir).resolve() == DEFAULT_CASE_TEMPLATE_DIR.resolve()
+        else load_case_templates(case_dir)
+    )
+    for case in cases:
         if case.case_id == case_id:
             return case
     raise CaseTemplateValidationError(f"No case template found with case_id={case_id!r}")
