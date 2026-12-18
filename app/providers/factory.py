@@ -32,7 +32,7 @@ def get_llm_provider(
     elif provider_name == "gemini":
         from app.providers.gemini_provider import GeminiProvider
 
-        provider = GeminiProvider(api_key=api_key)
+        provider = GeminiProvider(api_key=api_key, settings=settings)
     elif provider_name == "ollama":
         from app.providers.ollama_provider import OllamaProvider
 

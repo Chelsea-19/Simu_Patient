@@ -1,145 +1,90 @@
-"""
-Google Gemini provider for the active Streamlit runtime.
-"""
-
-from __future__ import annotations
-
-from typing import Any, Dict, List, Optional
+"""Stateless text adapter. The domain router retains all tool and transition authority."""
+import json
 
 from app.core.config import get_settings
 from app.core.exceptions import LLMGenerationError
-from app.core.logging import get_logger
 from app.providers.base import BaseLLMProvider
 
-logger = get_logger("providers.gemini")
+
+def _unique(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("Duplicate fields")
+    return obj
+
+
+def _invalid_number(_):
+    raise ValueError("Non-finite number")
 
 
 class GeminiProvider(BaseLLMProvider):
-    """Provider that delegates to the Google Gemini API."""
-
-    def __init__(self, api_key: str | None = None) -> None:
-        settings = get_settings()
-        final_api_key = api_key or settings.resolved_gemini_api_key
-
-        if not final_api_key:
-            raise ValueError(
-                "Gemini provider selected but no API key is configured. "
-                "Set GEMINI_API_KEY in the environment or Streamlit secrets."
-            )
-
-        self._api_key = final_api_key
-        self._genai = None
-        self._generation_config_cls = None
-
-        raw_model_name = settings.GEMINI_MODEL
-        if raw_model_name.startswith("models/"):
-            self._model_name = raw_model_name
-        else:
-            self._model_name = f"models/{raw_model_name}"
-
+    def __init__(self, api_key=None, *, settings=None):
+        settings = settings or get_settings()
+        self._api_key = api_key or settings.resolved_gemini_api_key
+        if not self._api_key:
+            raise ValueError("Configure GEMINI_API_KEY before enabling Gemini")
+        self._model = settings.GEMINI_MODEL.removeprefix("models/")
         self._temperature = settings.GEMINI_TEMPERATURE
 
-        logger.info("GeminiProvider initialized: model=%s", self._model_name)
+    def _client(self):
+        from google import genai
+        from google.genai import types
+        return genai.Client(api_key=self._api_key, http_options=types.HttpOptions(
+            timeout=30000, retry_options=types.HttpRetryOptions(attempts=1)))
 
-    def _ensure_sdk(self) -> None:
-        """Import and configure the Gemini SDK only when an API call is made."""
-        if self._genai is not None and self._generation_config_cls is not None:
-            return
+    def _request(self, messages, temperature, as_json):
+        from google.genai import types
 
+        client = None
         try:
-            import google.generativeai as genai
-            from google.generativeai.types import GenerationConfig
-        except ImportError as exc:
-            raise ImportError(
-                "The 'google-generativeai' package is required to call Gemini. "
-                "Install project dependencies with: pip install -r requirements.txt"
-            ) from exc
-
-        genai.configure(api_key=self._api_key)
-        self._genai = genai
-        self._generation_config_cls = GenerationConfig
-
-    def _convert_messages(self, messages: List[Dict[str, str]]) -> tuple[List[Dict[str, Any]], str]:
-        """
-        Convert OpenAI-style messages to Gemini format.
-
-        Gemini expects roles of user and model. System messages are combined
-        into a single system instruction string.
-        """
-        gemini_messages = []
-        system_instructions = []
-
-        for msg in messages:
-            role = msg["role"]
-            content = msg["content"]
-
-            if role == "system":
-                system_instructions.append(content)
-            elif role == "user":
-                gemini_messages.append({"role": "user", "parts": [content]})
-            elif role == "assistant":
-                gemini_messages.append({"role": "model", "parts": [content]})
-
-        return gemini_messages, "\n".join(system_instructions)
-
-    def generate_text(
-        self,
-        messages: List[Dict[str, str]],
-        *,
-        temperature: Optional[float] = None,
-    ) -> str:
-        temp = temperature if temperature is not None else self._temperature
-        gemini_msgs, system_instr = self._convert_messages(messages)
-
-        try:
-            self._ensure_sdk()
-            model = self._genai.GenerativeModel(
-                model_name=self._model_name,
-                system_instruction=system_instr if system_instr else None,
+            instructions, contents = [], []
+            for turn in messages:
+                role, text = turn["role"], turn["content"]
+                if not isinstance(text, str):
+                    raise ValueError("This provider supports only text")
+                if role == "system":
+                    instructions.append(text)
+                else:
+                    contents.append(types.Content(role={"user": "user", "assistant": "model"}[role],
+                                                  parts=[types.Part.from_text(text=text)]))
+            if not contents:
+                raise ValueError("Missing prompt")
+            config = types.GenerateContentConfig(
+                temperature=self._temperature if temperature is None else temperature,
+                system_instruction="\n".join(instructions) or None,
+                response_mime_type="application/json" if as_json else None,
             )
-
-            response = model.generate_content(
-                gemini_msgs,
-                generation_config=self._generation_config_cls(temperature=temp),
-            )
-            return response.text
+            client = self._client()
+            reply = client.models.generate_content(model=self._model, contents=contents, config=config)
+            raw = reply.text
+            if not isinstance(raw, str) or not raw.strip():
+                raise ValueError("Missing response")
+            if not as_json:
+                return raw
+            obj = json.loads(raw, object_pairs_hook=_unique, parse_constant=_invalid_number)
+            if not isinstance(obj, dict):
+                raise ValueError("Expected JSON object")
+            json.dumps(obj, allow_nan=False)
+            return obj
         except Exception as exc:
-            logger.error("Gemini generate_text failed: %s", exc)
-            raise LLMGenerationError(detail=f"Gemini call failed: {exc}") from exc
+            raise LLMGenerationError(detail="Gemini response unavailable (" + type(exc).__name__ + ")") from None
+        finally:
+            if client is not None:
+                client.close()
 
-    def generate_json(
-        self,
-        messages: List[Dict[str, str]],
-        *,
-        temperature: Optional[float] = None,
-    ) -> Dict[str, Any]:
-        temp = temperature if temperature is not None else self._temperature
-        gemini_msgs, system_instr = self._convert_messages(messages)
+    def generate_text(self, messages, *, temperature=None):
+        return self._request(messages, temperature, False)
 
+    def generate_json(self, messages, *, temperature=None):
+        return self._request(messages, temperature, True)
+
+    def health_check(self):
         try:
-            self._ensure_sdk()
-            model = self._genai.GenerativeModel(
-                model_name=self._model_name,
-                system_instruction=system_instr if system_instr else None,
-            )
-
-            response = model.generate_content(
-                gemini_msgs,
-                generation_config=self._generation_config_cls(
-                    temperature=temp,
-                    response_mime_type="application/json",
-                ),
-            )
-            raw = response.text
-            return self.parse_json_response(raw)
-        except Exception as exc:
-            logger.error("Gemini generate_json failed: %s", exc)
-            raise LLMGenerationError(detail=f"Gemini call failed: {exc}") from exc
-
-    def health_check(self) -> bool:
-        try:
-            self._ensure_sdk()
-            self._genai.get_model(self._model_name)
-            return True
+            client = self._client()
+            try:
+                client.models.get(model=self._model)
+                return True
+            finally:
+                client.close()
         except Exception:
             return False

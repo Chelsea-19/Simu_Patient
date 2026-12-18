@@ -3,6 +3,6 @@ sqlmodel==0.0.51
 pydantic-settings==2.16.4
 python-dotenv==1.2.4
 PyYAML==6.0.5
-google-generativeai==0.8.6
+google-genai==3.11.1
 streamlit==1.68.0
 pytest==9.2.0
