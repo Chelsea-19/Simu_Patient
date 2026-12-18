@@ -4,7 +4,9 @@ from app.streamlit_services import (
     compare_learning_progress_logic,
     evaluate_consultation_logic,
     finish_encounter_logic,
+    finish_interview_only_logic,
     get_available_tools_logic,
+    get_case_capability_logic,
     order_ecg_logic,
     order_lab_test_logic,
     perform_physical_exam_logic,
@@ -24,17 +26,30 @@ from app.ui.common import (
 def render_actions(state: dict) -> None:
     st.divider()
     st.subheader("Clinical actions")
-    st.caption(
-        "Available actions update as the encounter advances. Disabled controls are not yet available."
-    )
-    guidance = {
-        "CASE_INTRO": "Begin with an interview question to unlock the examination tools.",
-        "HISTORY_TAKING": "Request vital signs or perform an examination to unlock investigations.",
-        "EXAMINATION": "Order an available investigation before entering the differential.",
-        "INVESTIGATION": "Submit a differential to unlock the management plan.",
-        "CLINICAL_REASONING": "Record a management plan for the safety review.",
-        "MANAGEMENT": "Review the evidence and submit the plan for the completion check.",
-    }
+    capability = get_case_capability_logic(state["case_id"])
+    interview_only = capability["tier"] == "interview_only"
+    if interview_only:
+        st.caption(
+            "Interview-only template: structured examination and investigation tools are not configured for this case."
+        )
+        guidance = {
+            "CASE_INTRO": "Interview-only case: begin with focused history questions.",
+            "HISTORY_TAKING": (
+                "Interview-only case: continue history taking and conclude the interview when ready for transcript assessment."
+            ),
+        }
+    else:
+        st.caption(
+            "Available actions update as the encounter advances. Disabled controls are not yet available."
+        )
+        guidance = {
+            "CASE_INTRO": "Begin with an interview question to unlock the examination tools.",
+            "HISTORY_TAKING": "Request vital signs or perform an examination to unlock investigations.",
+            "EXAMINATION": "Order an available investigation before entering the differential.",
+            "INVESTIGATION": "Submit a differential to unlock the management plan.",
+            "CLINICAL_REASONING": "Record a management plan for the safety review.",
+            "MANAGEMENT": "Review the evidence and submit the plan for the completion check.",
+        }
     st.info(guidance.get(state["current_stage"], "Review the action trace."))
     tools = get_available_tools_logic(state["session_id"])
     observe_col, investigate_col = st.columns(2)
@@ -184,10 +199,27 @@ def render_actions(state: dict) -> None:
     with finish_col:
         with st.container(border=True):
             st.markdown("**Ready for feedback?**")
-            st.caption(
-                "Finish after submitting both your differential and management plan."
-            )
-        if st.button(
+            if interview_only:
+                st.caption(
+                    "Ask at least one history question, then finish the interview for transcript assessment."
+                )
+            else:
+                st.caption(
+                    "Finish after submitting both your differential and management plan."
+                )
+        if interview_only:
+            if st.button(
+                "Finish interview and evaluate",
+                disabled=not tools["finish_interview_only"],
+                type="primary",
+                use_container_width=True,
+            ):
+                st.session_state.last_tool_result = finish_interview_only_logic(
+                    state["session_id"]
+                )
+                refresh_encounter_state()
+                st.rerun()
+        elif st.button(
             "Finish encounter and evaluate",
             disabled=not tools["finish"],
             type="primary",

@@ -50,3 +50,13 @@ class EncounterStateMachine:
             )
         state.current_stage = target
         return state
+
+    @classmethod
+    def transition_interview_only_to_assessment(cls, state: EncounterState) -> EncounterState:
+        """Allow interview-only templates to conclude after history taking."""
+        if state.current_stage != EncounterStage.HISTORY_TAKING:
+            raise ValueError(
+                f"Cannot conclude interview-only encounter from {state.current_stage.value}"
+            )
+        state.current_stage = EncounterStage.ASSESSMENT
+        return state

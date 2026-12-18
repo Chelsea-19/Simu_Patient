@@ -13,6 +13,7 @@ from unittest.mock import patch
 from sqlmodel import Session, SQLModel, create_engine
 
 from app.models.patient import PatientProfile
+from app.services.case_capability import summarize_template_capabilities
 from app.services.case_loader import load_case_templates
 from app.services.clinical_skill_router import ClinicalSkillRouter
 from app.services.trace_view import project_trace
@@ -153,6 +154,7 @@ def audit(seeds=(17, 29, 43)):
     finally:
         engine.dispose()
     return {"seeds": list(seeds), "templates": len(cases), "counts": dict(counts),
+            "capability_summary": summarize_template_capabilities(cases.values()),
             "no_examination_after_history": sorted(blocked), "failures": failures}
 
 

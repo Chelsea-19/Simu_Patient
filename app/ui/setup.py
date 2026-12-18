@@ -1,6 +1,7 @@
 import streamlit as st
 
 from app.core.config import get_settings
+from app.services.case_capability import classify_case_capability
 from app.streamlit_services import (
     create_patient_from_case_logic,
     create_patient_logic,
@@ -73,8 +74,12 @@ def render_setup() -> None:
             cases = []
             st.error(f"Could not load case templates: {e}")
 
+        capabilities = {
+            case.case_id: classify_case_capability(case) for case in cases
+        }
         case_options = {
-            f"{case.title} ({case.case_id})": case.case_id for case in cases
+            f"{case.title} ({case.case_id}) — {capabilities[case.case_id].label}": case.case_id
+            for case in cases
         }
         selected_label = None
         selected_case = None
@@ -98,6 +103,7 @@ def render_setup() -> None:
                     for case in cases
                     if case.case_id == case_options[selected_label]
                 )
+                selected_capability = capabilities[selected_case.case_id]
                 case_col, learner_col = st.columns(2)
                 with case_col:
                     st.markdown("**Learner-visible case preview**")
@@ -105,8 +111,15 @@ def render_setup() -> None:
                     st.caption(
                         f"{selected_case.specialty.replace('_', ' ').title()} | "
                         f"{selected_case.demographics.age}-year-old "
-                        f"{selected_case.demographics.gender} | {selected_case.difficulty}"
+                        f"{selected_case.demographics.gender} | {selected_case.difficulty} | "
+                        f"{selected_capability.label}"
                     )
+                    if selected_capability.tier == "interview_only":
+                        st.info(
+                            "Interview-only case: structured vital signs, physical exams, "
+                            "and investigations are not configured for this template. "
+                            "Complete the consultation interview and conclude for transcript assessment."
+                        )
                 with learner_col:
                     learner_id = st.text_input(
                         "Learner ID",

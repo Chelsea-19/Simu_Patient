@@ -13,6 +13,10 @@ from app.schemas.assessment import AssessmentResult
 from app.schemas.case_views import InstructorCaseView, LearnerVisibleCase
 from app.schemas.case_template_file import ClinicalCaseTemplate
 from app.schemas.teacher import CaseTemplateValidationResult
+from app.services.case_capability import (
+    classify_case_capability,
+    summarize_template_capabilities,
+)
 from app.services.case_loader import get_available_cases, load_case_by_id
 from app.services.case_view_service import (
     export_learner_case,
@@ -264,6 +268,19 @@ def request_hint_logic(session_id: str, level: int) -> dict[str, Any]:
 def finish_encounter_logic(session_id: str) -> dict[str, Any]:
     with Session(_get_engine()) as session:
         return ClinicalSkillRouter(session).finish_encounter(session_id).model_dump(mode="json")
+
+
+def finish_interview_only_logic(session_id: str) -> dict[str, Any]:
+    with Session(_get_engine()) as session:
+        return ClinicalSkillRouter(session).finish_interview_only(session_id).model_dump(mode="json")
+
+
+def get_case_capability_logic(case_id: str) -> dict[str, Any]:
+    return classify_case_capability(load_case_by_id(case_id)).model_dump(mode="json")
+
+
+def summarize_case_capabilities_logic() -> dict[str, Any]:
+    return summarize_template_capabilities()
 
 
 def get_learning_diagnosis_logic(session_id: str) -> dict[str, Any]:

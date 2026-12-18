@@ -12,6 +12,7 @@ from app.repositories.training_repository import ActionTraceRepository, Training
 from app.schemas.case_template_file import ConfiguredClinicalEvidence
 from app.schemas.case_views import UnlockedEvidence
 from app.schemas.encounter import ActionTraceEntry, EncounterStage, EncounterState, ToolResult
+from app.services.case_capability import classify_case_capability
 from app.services.case_loader import load_case_by_id
 from app.services.encounter_state_machine import EncounterStateMachine
 from app.services.safety_supervisor import SafetySupervisor
@@ -120,6 +121,7 @@ class ClinicalSkillRouter:
         state = self.get_state(session_id)
         case = load_case_by_id(state.case_id)
         stage = state.current_stage
+        capability = classify_case_capability(case)
 
         def available(config, stages):
             return bool(config and stage in stages and
@@ -139,6 +141,11 @@ class ClinicalSkillRouter:
             "differential": stage in DIFFERENTIAL_STAGES,
             "management": stage in MANAGEMENT_STAGES,
             "finish": stage == EncounterStage.MANAGEMENT,
+            "finish_interview_only": (
+                capability.tier == "interview_only"
+                and stage == EncounterStage.HISTORY_TAKING
+                and bool(state.questions_asked)
+            ),
         }
 
     def validate_turn(self, session_id: str, patient_id: int, *, assessment: bool = False) -> None:
@@ -472,6 +479,40 @@ class ClinicalSkillRouter:
             time_cost=1,
             learner_message="Encounter locked for formative assessment.",
             safety_events=review.triggered_rules,
+        )
+
+    def finish_interview_only(self, session_id: str) -> ToolResult:
+        state = self.get_state(session_id)
+        case = load_case_by_id(state.case_id)
+        capability = classify_case_capability(case)
+        if capability.tier != "interview_only":
+            return self._error(
+                state,
+                "finish_interview_only",
+                "Use the full clinical workflow for cases with configured examinations and investigations.",
+            )
+        if state.current_stage != EncounterStage.HISTORY_TAKING or not state.questions_asked:
+            return self._error(
+                state,
+                "finish_interview_only",
+                "Ask at least one history question before concluding an interview-only encounter.",
+            )
+        stage_at_action = state.current_stage
+        state.actions_taken.append("finish_interview_only")
+        state.elapsed_time += 1
+        self.machine.transition_interview_only_to_assessment(state)
+        state.assessment_status = "ready"
+        self.sessions.save(state)
+        return self._success_result(
+            state,
+            stage_at_action,
+            "finish_interview_only",
+            result={
+                "assessment_status": "ready",
+                "capability_tier": capability.tier,
+            },
+            time_cost=1,
+            learner_message="Interview-only encounter locked for transcript assessment.",
         )
 
     def complete_assessment(
