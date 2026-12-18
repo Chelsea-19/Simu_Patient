@@ -56,6 +56,7 @@ class EncounterState(BaseModel):
 class ActionTraceEntry(BaseModel):
     action_id: str
     session_id: str
+    sequence_number: int | None = Field(default=None, ge=1)
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     stage: EncounterStage
     natural_language_input: str | None = None

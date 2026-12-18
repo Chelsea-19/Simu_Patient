@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Generator
 
+from sqlalchemy import inspect, text
 from sqlmodel import Session, SQLModel, create_engine
 
 from app.core.config import get_settings
@@ -35,6 +36,23 @@ def _get_engine():
     return _engine
 
 
+def ensure_action_trace_sequence_column(engine) -> None:
+    """Backfill sequence_number column and unique index on legacy SQLite databases."""
+    inspector = inspect(engine)
+    if "action_trace" not in inspector.get_table_names():
+        return
+    columns = {col["name"] for col in inspector.get_columns("action_trace")}
+    with engine.begin() as conn:
+        if "sequence_number" not in columns:
+            conn.execute(text("ALTER TABLE action_trace ADD COLUMN sequence_number INTEGER"))
+        conn.execute(
+            text(
+                "CREATE UNIQUE INDEX IF NOT EXISTS uq_action_trace_session_seq "
+                "ON action_trace (session_id, sequence_number)"
+            )
+        )
+
+
 def init_db() -> None:
     """
     Create all tables that do not exist yet.
@@ -45,6 +63,7 @@ def init_db() -> None:
 
     engine = _get_engine()
     SQLModel.metadata.create_all(engine)
+    ensure_action_trace_sequence_column(engine)
     logger.info("Database tables initialized")
 
 

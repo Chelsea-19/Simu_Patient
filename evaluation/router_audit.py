@@ -6,6 +6,7 @@ import argparse
 import json
 import random
 from collections import Counter
+from contextlib import nullcontext
 from datetime import datetime, timedelta, timezone
 from itertools import count
 from unittest.mock import patch
@@ -117,14 +118,13 @@ def _probe(router, case, seed, counts):
     return blocked_progress, reachable
 
 
-def audit(seeds=(17, 29, 43)):
+def audit(seeds=(17, 29, 43), *, real_clock: bool = False):
     if not seeds or len(set(seeds)) != len(seeds):
         raise ValueError("Provide distinct seeds")
     cases = {c.case_id: c for c in load_case_templates()}
     _check("chest_pain_001" in cases, "missing_reference_case")
     counts = Counter()
     blocked, failures = set(), []
-    # Windows wall-clock ticks can tie; separate the policy audit from clock ordering.
     ticks = count()
     def tick(_tz):
         return datetime(2026, 1, 1, tzinfo=timezone.utc) + timedelta(seconds=next(ticks))
@@ -132,11 +132,13 @@ def audit(seeds=(17, 29, 43)):
     engine = create_engine("sqlite://")
     try:
         SQLModel.metadata.create_all(engine)
+        clock_ctx = nullcontext() if real_clock else patch("app.schemas.encounter.datetime")
         # Only replace repetitive disk parsing. Every case is validated by the normal loader.
         with Session(engine) as session, patch(
             "app.services.clinical_skill_router.load_case_by_id", cases.__getitem__
-        ), patch("app.schemas.encounter.datetime") as clock:
-            clock.now.side_effect = tick
+        ), clock_ctx as clock:
+            if not real_clock and clock is not None:
+                clock.now.side_effect = tick
             session.add(PatientProfile(id=1, name="Test", age="0", gender="N/A",
                                        chief_complaint="synthetic", full_profile_json="{}"))
             session.commit()
@@ -153,7 +155,7 @@ def audit(seeds=(17, 29, 43)):
                         failures.append({"case": case.case_id, "seed": seed, "check": "late_exam_dead_end"})
     finally:
         engine.dispose()
-    return {"seeds": list(seeds), "templates": len(cases), "counts": dict(counts),
+    return {"seeds": list(seeds), "real_clock": real_clock, "templates": len(cases), "counts": dict(counts),
             "capability_summary": summarize_template_capabilities(cases.values()),
             "no_examination_after_history": sorted(blocked), "failures": failures}
 
@@ -161,6 +163,8 @@ def audit(seeds=(17, 29, 43)):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seeds", type=int, nargs="+", default=[17, 29, 43])
-    report = audit(parser.parse_args().seeds)
+    parser.add_argument("--real-clock", action="store_true")
+    args = parser.parse_args()
+    report = audit(args.seeds, real_clock=args.real_clock)
     print(json.dumps(report, indent=2, sort_keys=True))
     raise SystemExit(int(bool(report["failures"])))

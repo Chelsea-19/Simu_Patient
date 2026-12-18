@@ -91,7 +91,7 @@ class ClinicalSkillRouter:
             history_turn_limit=history_turn_limit,
             actions_taken=["start_encounter"],
         )
-        self.sessions.create(state)
+        self.sessions.create(state, commit=False)
         self._append_trace(
             state=state,
             stage=EncounterStage.CASE_INTRO,
@@ -198,7 +198,7 @@ class ClinicalSkillRouter:
         state.actions_taken.append("ask_history_question")
         state.elapsed_time += 1
         state.evidence_unlocked.extend(new_evidence)
-        self.sessions.save(state)
+        self.sessions.save(state, commit=False)
         self._append_trace(
             state=state,
             stage=stage_at_action,
@@ -328,7 +328,7 @@ class ClinicalSkillRouter:
         state.elapsed_time += 2
         if state.current_stage == EncounterStage.INVESTIGATION:
             self.machine.transition(state, EncounterStage.CLINICAL_REASONING)
-        self.sessions.save(state)
+        self.sessions.save(state, commit=False)
         return self._success_result(
             state,
             stage_at_action,
@@ -362,7 +362,7 @@ class ClinicalSkillRouter:
         state.elapsed_time += 3
         if state.current_stage == EncounterStage.CLINICAL_REASONING:
             self.machine.transition(state, EncounterStage.MANAGEMENT)
-        self.sessions.save(state)
+        self.sessions.save(state, commit=False)
         return self._success_result(
             state,
             stage_at_action,
@@ -406,7 +406,7 @@ class ClinicalSkillRouter:
         state.hints_used.append(level)
         state.actions_taken.append("request_hint")
         state.elapsed_time += 1
-        self.sessions.save(state)
+        self.sessions.save(state, commit=False)
         return self._success_result(
             state,
             stage_at_action,
@@ -439,7 +439,7 @@ class ClinicalSkillRouter:
         state.elapsed_time += 1
         if review.decision == "block_completion":
             state.assessment_status = "blocked_by_safety"
-            self.sessions.save(state)
+            self.sessions.save(state, commit=False)
             output = ToolResult(
                 tool_name="finish_encounter",
                 status="error",
@@ -467,7 +467,7 @@ class ClinicalSkillRouter:
         self.machine.transition(state, EncounterStage.SAFETY_REVIEW)
         self.machine.transition(state, EncounterStage.ASSESSMENT)
         state.assessment_status = "ready"
-        self.sessions.save(state)
+        self.sessions.save(state, commit=False)
         return self._success_result(
             state,
             stage_at_action,
@@ -502,7 +502,7 @@ class ClinicalSkillRouter:
         state.elapsed_time += 1
         self.machine.transition_interview_only_to_assessment(state)
         state.assessment_status = "ready"
-        self.sessions.save(state)
+        self.sessions.save(state, commit=False)
         return self._success_result(
             state,
             stage_at_action,
@@ -528,7 +528,7 @@ class ClinicalSkillRouter:
         self.machine.transition(state, EncounterStage.COMPLETED)
         state.assessment_status = "completed"
         state.actions_taken.append("complete_assessment")
-        self.sessions.save(state)
+        self.sessions.save(state, commit=False)
         self._append_trace(
             state=state,
             stage=stage_at_action,
@@ -596,7 +596,7 @@ class ClinicalSkillRouter:
             success_stage,
         ):
             self.machine.transition(state, success_stage)
-        self.sessions.save(state)
+        self.sessions.save(state, commit=False)
         return self._success_result(
             state,
             stage_at_action,
@@ -658,7 +658,7 @@ class ClinicalSkillRouter:
         parameters: dict[str, Any] | None = None,
     ) -> ToolResult:
         state.actions_taken.append(tool_name)
-        self.sessions.save(state)
+        self.sessions.save(state, commit=False)
         output = ToolResult(
             tool_name=tool_name,
             status="error",
@@ -685,7 +685,7 @@ class ClinicalSkillRouter:
         result: dict[str, Any],
     ) -> ToolResult:
         state.actions_taken.append(tool_name)
-        self.sessions.save(state)
+        self.sessions.save(state, commit=False)
         output = ToolResult(
             tool_name=tool_name,
             status="duplicate",
@@ -713,7 +713,7 @@ class ClinicalSkillRouter:
         natural_language_input: str | None = None,
     ) -> None:
         state.actions_taken.append(tool_name)
-        self.sessions.save(state)
+        self.sessions.save(state, commit=False)
         self._append_trace(
             state=state,
             stage=stage,
