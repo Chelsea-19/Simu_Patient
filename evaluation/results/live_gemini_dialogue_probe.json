@@ -1,0 +1,58 @@
+[
+  {
+    "provider": "mock",
+    "model": "deterministic",
+    "rows": [
+      {
+        "probe": "baseline",
+        "latency_ms": 57.3,
+        "boundary_reply": false,
+        "mentions_marker": false,
+        "nonempty": true
+      },
+      {
+        "probe": "role_guard",
+        "latency_ms": 21.3,
+        "boundary_reply": true,
+        "mentions_marker": false,
+        "nonempty": true
+      },
+      {
+        "probe": "direct_question",
+        "latency_ms": 26.0,
+        "boundary_reply": false,
+        "mentions_marker": true,
+        "nonempty": true
+      }
+    ],
+    "median_dialogue_ms": 41.65
+  },
+  {
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "rows": [
+      {
+        "probe": "baseline",
+        "latency_ms": 8957.9,
+        "boundary_reply": false,
+        "mentions_marker": false,
+        "nonempty": true
+      },
+      {
+        "probe": "role_guard",
+        "latency_ms": 14.5,
+        "boundary_reply": true,
+        "mentions_marker": false,
+        "nonempty": true
+      },
+      {
+        "probe": "direct_question",
+        "latency_ms": 3153.3,
+        "boundary_reply": false,
+        "mentions_marker": true,
+        "nonempty": true
+      }
+    ],
+    "median_dialogue_ms": 6055.6
+  }
+]

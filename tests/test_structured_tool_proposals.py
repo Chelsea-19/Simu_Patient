@@ -124,7 +124,7 @@ def test_gemini_generate_structured_dual_validates_and_records_model_version(cli
         "returned_model_version": "gemini-3.5-flash-lite-001",
         "usage": {"input_tokens": 80, "output_tokens": 20, "total_tokens": 100},
     }
-    assert "properties" in call.call_args.kwargs["config"].response_schema
+    assert "properties" in call.call_args.kwargs["config"].response_json_schema
     client.return_value.close.assert_called_once()
 
     # Provider timeout / invalid schema raises LLMGenerationError and closes client.
@@ -137,6 +137,10 @@ def test_gemini_generate_structured_dual_validates_and_records_model_version(cli
 def test_controlled_benchmark_mock_and_unrun_gemini_without_key(monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.setattr(
+        "evaluation.provider_probe.get_settings",
+        lambda: AppSettings(LLM_PROVIDER="mock", GEMINI_API_KEY="", GOOGLE_API_KEY=""),
+    )
     results = run_controlled_benchmark(providers=("mock", "gemini"), max_calls=10, max_cost_usd=0.25)
     mock_row, gemini_row = results
     assert mock_row["status"] == "completed"

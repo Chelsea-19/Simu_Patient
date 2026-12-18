@@ -55,7 +55,7 @@ class GeminiProvider(BaseLLMProvider):
                 "response_mime_type": "application/json" if (as_json or response_schema is not None) else None,
             }
             if response_schema is not None:
-                config_kwargs["response_schema"] = response_schema
+                config_kwargs["response_json_schema"] = response_schema
             config = types.GenerateContentConfig(**config_kwargs)
             client = self._client()
             reply = client.models.generate_content(model=self._model, contents=contents, config=config)
