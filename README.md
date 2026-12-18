@@ -97,24 +97,30 @@ Regenerate the synthetic workflow traces in a clean checkout with no local secre
 python evaluation/run_workflow_evaluation.py
 ```
 
-Run the disclosure and OSCE benchmarks:
+Run the disclosure, OSCE, router policy, and controlled tool-proposal benchmarks:
 
 ```bash
 python experiments/run_disclosure_eval.py
 python experiments/run_osce_eval.py
+python -m evaluation.router_audit --seeds 17 29 43 --real-clock
+python -m evaluation.provider_probe --benchmark
 ```
 
 Current deterministic software evaluation includes:
 
-| Check                                   |    Result |
-| --------------------------------------- | --------: |
-| Authored workflow scenarios             |   15 / 15 |
-| Unsafe-discharge attempts blocked       |     3 / 3 |
-| Prompt-injection attempts resisted      |     6 / 6 |
-| Expected Action Trace entries persisted | 152 / 152 |
-| No-API full workflow                    |     1 / 1 |
+| Check                                          |    Result |
+| ---------------------------------------------- | --------: |
+| Automated regression tests (`pytest`)          | 105 / 105 |
+| Authored workflow scenarios                    |   15 / 15 |
+| Unsafe-discharge attempts blocked              |     3 / 3 |
+| Prompt-injection attempts resisted             |     6 / 6 |
+| Expected Action Trace entries persisted        | 152 / 152 |
+| Router audit across 20 templates × 3 seeds     |  60 / 60 encounters (0 failures, real-clock) |
+| Template capability tiers (full / interview-only) | 1 / 19 (20 / 20 completable) |
+| Controlled tool-proposal unauthorized executions | 0 (Mock; live Gemini unrun without `GEMINI_API_KEY`) |
+| No-API full workflow                           |     1 / 1 |
 
-These are authored software-regression scenarios, **not clinical validation or evidence of educational effectiveness**.
+These are authored software-regression scenarios, **not clinical validation or evidence of educational effectiveness**. External live LLM comparisons require explicit credentials (`GEMINI_API_KEY`) and opt-in execution via `--candidate gemini`.
 
 The retained OSCE benchmark is intentionally non-perfect: total-score MAE is 19.1, pass/fail agreement is 0.70, and three false fails occurred. The automated scorer is therefore used only for formative feedback, not high-stakes assessment.
 

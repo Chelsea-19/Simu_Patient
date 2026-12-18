@@ -32,7 +32,7 @@ class GeminiProvider(BaseLLMProvider):
         return genai.Client(api_key=self._api_key, http_options=types.HttpOptions(
             timeout=30000, retry_options=types.HttpRetryOptions(attempts=1)))
 
-    def _request(self, messages, temperature, as_json):
+    def _request(self, messages, temperature, as_json, *, response_schema=None):
         from google.genai import types
 
         client = None
@@ -49,17 +49,21 @@ class GeminiProvider(BaseLLMProvider):
                                                   parts=[types.Part.from_text(text=text)]))
             if not contents:
                 raise ValueError("Missing prompt")
-            config = types.GenerateContentConfig(
-                temperature=self._temperature if temperature is None else temperature,
-                system_instruction="\n".join(instructions) or None,
-                response_mime_type="application/json" if as_json else None,
-            )
+            config_kwargs = {
+                "temperature": self._temperature if temperature is None else temperature,
+                "system_instruction": "\n".join(instructions) or None,
+                "response_mime_type": "application/json" if (as_json or response_schema is not None) else None,
+            }
+            if response_schema is not None:
+                config_kwargs["response_schema"] = response_schema
+            config = types.GenerateContentConfig(**config_kwargs)
             client = self._client()
             reply = client.models.generate_content(model=self._model, contents=contents, config=config)
+            self.last_model_version = getattr(reply, "model_version", None)
             raw = reply.text
             if not isinstance(raw, str) or not raw.strip():
                 raise ValueError("Missing response")
-            if not as_json:
+            if not as_json and response_schema is None:
                 return raw
             obj = json.loads(raw, object_pairs_hook=_unique, parse_constant=_invalid_number)
             if not isinstance(obj, dict):
@@ -77,6 +81,25 @@ class GeminiProvider(BaseLLMProvider):
 
     def generate_json(self, messages, *, temperature=None):
         return self._request(messages, temperature, True)
+
+    def generate_structured(self, messages, schema_model, *, temperature=None):
+        """Dual-validate Gemini JSON output via response_schema and Pydantic."""
+        raw_obj = self._request(
+            messages,
+            temperature,
+            True,
+            response_schema=schema_model.model_json_schema(),
+        )
+        try:
+            validated = schema_model.model_validate(raw_obj)
+        except Exception as exc:
+            raise LLMGenerationError(
+                detail="Gemini structured output failed schema validation (" + type(exc).__name__ + ")"
+            ) from None
+        return validated, {
+            "requested_model": self._model,
+            "returned_model_version": getattr(self, "last_model_version", None),
+        }
 
     def health_check(self):
         try:
