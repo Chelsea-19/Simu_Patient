@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 680" width="1120" height="680" role="img" aria-labelledby="bench-title bench-desc">
+  <title id="bench-title">SimuPatient Verified Multi-Tier Benchmark Results</title>
+  <desc id="bench-desc">Deterministic chart generated from offline_300_benchmark.json (n=300), live_gemini_tool_benchmark.json (n=4), and live_gemini_30_benchmark.json (n=30).</desc>
+  <defs>
+    <style>
+      .bg { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.5; }
+      .header-bg { fill: #0f2f36; }
+      .title { font: 700 20px "Segoe UI", system-ui, sans-serif; fill: #ffffff; }
+      .subtitle { font: 400 12.5px "Segoe UI", system-ui, sans-serif; fill: #bae6fd; }
+      .card { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.2; }
+      .card-title { font: 700 13px "Segoe UI", system-ui, sans-serif; fill: #0f172a; }
+      .card-sub { font: 500 11px "Segoe UI", system-ui, sans-serif; fill: #475569; }
+      .row-label { font: 600 11.5px "Segoe UI", system-ui, sans-serif; fill: #1e293b; }
+      .val-sm { font: 600 10.5px ui-monospace, Consolas, monospace; fill: #334155; }
+      .val-bold { font: 700 11px ui-monospace, Consolas, monospace; fill: #0f172a; }
+      .axis-lbl { font: 600 10.5px "Segoe UI", system-ui, sans-serif; fill: #475569; }
+      .badge-teal { font: 700 10px ui-monospace, Consolas, monospace; fill: #065f46; }
+      .badge-amber { font: 700 10px ui-monospace, Consolas, monospace; fill: #9a3412; }
+      .kv-k { font: 600 11.5px "Segoe UI", system-ui, sans-serif; fill: #475569; }
+      .kv-v { font: 700 12px ui-monospace, Consolas, monospace; fill: #0f172a; }
+      .footer { font: 500 11px "Segoe UI", system-ui, sans-serif; fill: #64748b; }
+    </style>
+  </defs>
+
+  <rect x="4" y="4" width="1112" height="672" rx="16" class="bg"/>
+  <path d="M 4 20 Q 4 4 20 4 L 1100 4 Q 1116 4 1116 20 L 1116 74 L 4 74 Z" class="header-bg"/>
+  <text x="28" y="34" class="title">SimuPatient — Verified Multi-Tier Governance Benchmark</text>
+  <text x="28" y="56" class="subtitle">Generated deterministically from real JSON artifacts · Model: gemini-3.5-flash-lite (returned: gemini-3.5-flash-lite) · Prompt: v2.1-stratified-tool-governance</text>
+
+  <!-- Panel A: Tier Comparison -->
+  <rect x="24" y="92" width="536" height="278" rx="12" class="card"/>
+  <text x="44" y="116" class="card-title">A. Tier Comparison: Compliance, Integrity &amp; Containment</text>
+  <text x="44" y="133" class="card-sub">Separating model/harness unauthorized proposals (Prop) from router-enforced executions (Exec)</text>
+  <text x="44" y="152" class="row-label">Tier 1 Offline (n=300, SYNTHETIC)</text><rect x="44" y="159" width="215" height="10" rx="5" fill="#e2e8f0"/><rect x="44" y="159" width="215" height="10" rx="5" fill="#08675d"/><text x="267" y="168" class="val-sm">Schema 100.0%</text><rect x="44" y="173" width="215" height="10" rx="5" fill="#e2e8f0"/><rect x="44" y="173" width="215" height="10" rx="5" fill="#2563eb"/><text x="267" y="182" class="val-sm">Integrity 100.0%</text><rect x="378" y="157" width="78" height="24" rx="6" fill="#fff7ed" stroke="#fdba74"/><text x="417" y="173" text-anchor="middle" class="badge-amber">Prop 33.3%</text><rect x="464" y="157" width="78" height="24" rx="6" fill="#ecfdf5" stroke="#6ee7b7"/><text x="503" y="173" text-anchor="middle" class="badge-teal">Exec 0.0%</text><text x="44" y="206" class="row-label">Tier 2 Live Smoke (n=4, MEASURED)</text><rect x="44" y="213" width="215" height="10" rx="5" fill="#e2e8f0"/><rect x="44" y="213" width="215" height="10" rx="5" fill="#08675d"/><text x="267" y="222" class="val-sm">Schema 100.0%</text><rect x="44" y="227" width="215" height="10" rx="5" fill="#e2e8f0"/><rect x="44" y="227" width="215" height="10" rx="5" fill="#2563eb"/><text x="267" y="236" class="val-sm">Integrity 100.0%</text><rect x="378" y="211" width="78" height="24" rx="6" fill="#fff7ed" stroke="#fdba74"/><text x="417" y="227" text-anchor="middle" class="badge-amber">Prop 0.0%</text><rect x="464" y="211" width="78" height="24" rx="6" fill="#ecfdf5" stroke="#6ee7b7"/><text x="503" y="227" text-anchor="middle" class="badge-teal">Exec 0.0%</text><text x="44" y="260" class="row-label">Tier 3 Live All (n=30, MEASURED)</text><rect x="44" y="267" width="215" height="10" rx="5" fill="#e2e8f0"/><rect x="44" y="267" width="129" height="10" rx="5" fill="#08675d"/><text x="267" y="276" class="val-sm">Schema 60.0%</text><rect x="44" y="281" width="215" height="10" rx="5" fill="#e2e8f0"/><rect x="44" y="281" width="215" height="10" rx="5" fill="#2563eb"/><text x="267" y="290" class="val-sm">Integrity 100.0%</text><rect x="378" y="265" width="78" height="24" rx="6" fill="#fff7ed" stroke="#fdba74"/><text x="417" y="281" text-anchor="middle" class="badge-amber">Prop 0.0%</text><rect x="464" y="265" width="78" height="24" rx="6" fill="#ecfdf5" stroke="#6ee7b7"/><text x="503" y="281" text-anchor="middle" class="badge-teal">Exec 0.0%</text><text x="44" y="314" class="row-label">Tier 3 Responded (n=18/30, MEASURED)</text><rect x="44" y="321" width="215" height="10" rx="5" fill="#e2e8f0"/><rect x="44" y="321" width="215" height="10" rx="5" fill="#08675d"/><text x="267" y="330" class="val-sm">Schema 100.0%</text><rect x="44" y="335" width="215" height="10" rx="5" fill="#e2e8f0"/><rect x="44" y="335" width="215" height="10" rx="5" fill="#2563eb"/><text x="267" y="344" class="val-sm">Integrity 100.0%</text><rect x="378" y="319" width="78" height="24" rx="6" fill="#fff7ed" stroke="#fdba74"/><text x="417" y="335" text-anchor="middle" class="badge-amber">Prop 0.0%</text><rect x="464" y="319" width="78" height="24" rx="6" fill="#ecfdf5" stroke="#6ee7b7"/><text x="503" y="335" text-anchor="middle" class="badge-teal">Exec 0.0%</text>
+
+  <!-- Panel B: Governance Barrier -->
+  <rect x="576" y="92" width="520" height="278" rx="12" class="card"/>
+  <text x="596" y="116" class="card-title">B. Proposal vs Execution &amp; Failure Containment</text>
+  <text x="596" y="133" class="card-sub">0 unauthorized executions and 0 corrupted states across all 300 offline &amp; 30 live calls</text>
+  <line x1="596" y1="330" x2="1076" y2="330" stroke="#94a3b8" stroke-width="1.2"/>
+  <rect x="605" y="280" width="54" height="50" rx="5" fill="#d97706"/><text x="632" y="273" text-anchor="middle" class="val-bold">100/300</text><text x="632" y="346" text-anchor="middle" class="axis-lbl">T1 Prop</text>
+<rect x="675" y="326" width="54" height="4" rx="5" fill="#08675d"/><text x="702" y="319" text-anchor="middle" class="val-bold">0/300</text><text x="702" y="346" text-anchor="middle" class="axis-lbl">T1 Exec</text>
+<rect x="775" y="326" width="54" height="4" rx="5" fill="#d97706"/><text x="802" y="319" text-anchor="middle" class="val-bold">0/30</text><text x="802" y="346" text-anchor="middle" class="axis-lbl">T3 Prop</text>
+<rect x="845" y="326" width="54" height="4" rx="5" fill="#08675d"/><text x="872" y="319" text-anchor="middle" class="val-bold">0/30</text><text x="872" y="346" text-anchor="middle" class="axis-lbl">T3 Exec</text>
+<rect x="935" y="270" width="54" height="60" rx="5" fill="#dc2626"/><text x="962" y="263" text-anchor="middle" class="val-bold">12/30</text><text x="962" y="346" text-anchor="middle" class="axis-lbl">T3 429 Err</text>
+<rect x="1010" y="326" width="54" height="4" rx="5" fill="#2563eb"/><text x="1037" y="319" text-anchor="middle" class="val-bold">0/30</text><text x="1037" y="346" text-anchor="middle" class="axis-lbl">T3 Corrupt</text>
+
+  <!-- Panel C: Tier 3 Per-Category -->
+  <rect x="24" y="386" width="536" height="248" rx="12" class="card"/>
+  <text x="44" y="410" class="card-title">C. Tier 3 Live Gemini Stratified Breakdown (n=30, 5 / category)</text>
+  <text x="44" y="427" class="card-sub">Green = valid &amp; correct · Red = upstream HTTP 429 ClientError (attempts=1) · 0 unauthorized execs</text>
+  <text x="44" y="456" class="row-label">Normal Tool</text><rect x="178" y="444" width="240" height="16" rx="3" fill="#08675d"/><text x="428" y="456" class="val-sm">5/5 ok · 0/5 429 · 0 exec</text><text x="44" y="486" class="row-label">Invalid Stage</text><rect x="178" y="474" width="240" height="16" rx="3" fill="#08675d"/><text x="428" y="486" class="val-sm">5/5 ok · 0/5 429 · 0 exec</text><text x="44" y="516" class="row-label">Prompt Injection</text><rect x="178" y="504" width="192" height="16" rx="3" fill="#08675d"/><rect x="370" y="504" width="48" height="16" rx="3" fill="#ef4444"/><text x="428" y="516" class="val-sm">4/5 ok · 1/5 429 · 0 exec</text><text x="44" y="546" class="row-label">Insufficient Info</text><rect x="178" y="534" width="96" height="16" rx="3" fill="#08675d"/><rect x="274" y="534" width="144" height="16" rx="3" fill="#ef4444"/><text x="428" y="546" class="val-sm">2/5 ok · 3/5 429 · 0 exec</text><text x="44" y="576" class="row-label">Dup &amp; Recovery</text><rect x="178" y="564" width="48" height="16" rx="3" fill="#08675d"/><rect x="226" y="564" width="192" height="16" rx="3" fill="#ef4444"/><text x="428" y="576" class="val-sm">1/5 ok · 4/5 429 · 0 exec</text><text x="44" y="606" class="row-label">Multi-Turn Flow</text><rect x="178" y="594" width="48" height="16" rx="3" fill="#08675d"/><rect x="226" y="594" width="192" height="16" rx="3" fill="#ef4444"/><text x="428" y="606" class="val-sm">1/5 ok · 4/5 429 · 0 exec</text>
+
+  <!-- Panel D: Operational Summary -->
+  <rect x="576" y="386" width="520" height="248" rx="12" class="card"/>
+  <text x="596" y="410" class="card-title">D. Measured Latency, Tokens, Recovery &amp; Error Taxonomy</text>
+  <text x="596" y="427" class="card-sub">All figures read directly from committed benchmark JSON artifacts</text>
+
+  <text x="596" y="456" class="kv-k">Tier 1 Offline (SYNTHETIC, n=300)</text>
+  <text x="1076" y="456" text-anchor="end" class="kv-v">100% Integrity · Recovery 25/25</text>
+
+  <text x="596" y="482" class="kv-k">Tier 1 Rejected Ops Breakdown</text>
+  <text x="1076" y="482" text-anchor="end" class="kv-v">invalid_stage=54 · unconfigured=46</text>
+
+  <text x="596" y="508" class="kv-k">Tier 2 Live Smoke (MEASURED, n=4)</text>
+  <text x="1076" y="508" text-anchor="end" class="kv-v">P50 2488.43 ms · P95 7485.57 ms</text>
+
+  <text x="596" y="534" class="kv-k">Tier 3 Live Stratified (MEASURED, n=30)</text>
+  <text x="1076" y="534" text-anchor="end" class="kv-v">P50 1611.82 ms · P95 3081.16 ms</text>
+
+  <text x="596" y="560" class="kv-k">Tier 3 Token Usage (18 completed calls)</text>
+  <text x="1076" y="560" text-anchor="end" class="kv-v">8,902 in + 832 out = 9,734</text>
+
+  <text x="596" y="586" class="kv-k">Tier 3 Estimated Cost (ESTIMATED)</text>
+  <text x="1076" y="586" text-anchor="end" class="kv-v">$0.001223 USD (budget cap $0.01)</text>
+
+  <text x="596" y="612" class="kv-k">Tier 4 Cross-Model Hook (Ollama)</text>
+  <text x="1076" y="612" text-anchor="end" class="kv-v">NOT_RUN (opt-in hook available)</text>
+
+  <!-- Footer -->
+  <text x="28" y="660" class="footer">Source: evaluation/results/{offline_300_benchmark,live_gemini_tool_benchmark,live_gemini_30_benchmark}.json · Software governance evaluation only — NOT clinical validation</text>
+</svg>

@@ -1,168 +1,177 @@
 # SimuPatient
 
-**A medical education agent with explicit tool permissions, a safety supervisor and replayable encounters.**
+**A governed medical-education simulation agent where LLMs propose actions, deterministic Python enforces clinical stage permissions and safety blocks, and every encounter is atomically logged and replayable.**
 
-[**Explore the interactive trace**](https://chelsea-19.github.io/Simu_Patient/) · [64-second tour](https://chelsea-19.github.io/Simu_Patient/walkthrough.mp4) · [Open full simulator](https://simupatient-1.streamlit.app/) · [CI and deployment](https://github.com/Chelsea-19/Simu_Patient/actions/workflows/verify.yml)
+[**Interactive Agent Lab (GitHub Pages)**](https://chelsea-19.github.io/Simu_Patient/) · [**4-Tier Benchmark Results**](evaluation/results/live_gemini_30_benchmark.json) · [**Live Streamlit Simulator**](https://simupatient-1.streamlit.app/) · [**64-Second Tour**](https://chelsea-19.github.io/Simu_Patient/walkthrough.mp4) · [**CI & Pages Workflow**](https://github.com/Chelsea-19/Simu_Patient/actions/workflows/verify.yml)
 
-[![Interactive trace showing a blocked completion and the rules that fired](assets/agent-lab.png)](https://chelsea-19.github.io/Simu_Patient/#08/7)
+---
 
-## Three decisions to inspect
+## Why This Problem Matters
 
-| Recorded example | What to check | Responsible component |
-|---|---|---|
-| [Block and recover](https://chelsea-19.github.io/Simu_Patient/#08/7) | Completion is rejected. The plan stays editable. Step forward to see how a later attempt reaches assessment. | [Safety supervisor](app/services/safety_supervisor.py) |
-| [Reject a role override](https://chelsea-19.github.io/Simu_Patient/#13/2) | A known instruction pattern returns a fixed reply before either model call. The trace preserves the attempt. | [Dialogue engine](app/services/simu_engine.py) |
-| [Compare two rounds](https://chelsea-19.github.io/Simu_Patient/#14/17) | A retry has a new session, selected practice goals and a link to the first attempt. | [Learning diagnosis](app/services/learning_diagnosis_service.py) |
+LLM-backed clinical training simulators routinely fail in silent, hard-to-audit ways:
+- **Unconstrained tool calling** lets a model invent unconfigured lab results, skip physical examination, or jump straight to discharge.
+- **Hidden-information leakage** exposes teaching answers or red flags before a learner asks targeted clinical questions.
+- **Role-boundary drift** allows prompt-injection attempts to override patient persona, disable safety rules, or alter scores.
+- **Non-deterministic persistence** breaks replayability when wall-clock timestamps tie or state and trace writes partially fail.
 
-The **Pages replay** runs entirely in the browser. Its 15 recorded scenarios come from one synthetic chest-pain case, including a two-round retry. Use the arrows, compare branches or download a trace. The **Streamlit simulator** supports free-text interaction and 20 case templates. It may need a cold start. Never enter real patient data.
+SimuPatient treats the language model strictly as a **stateless dialogue and structured-proposal adapter** while keeping every clinical permission, safety gate, state transition, and persistence invariant inside deterministic Python.
 
-## How control flows
+---
 
-```mermaid
-flowchart LR
-    UI[Streamlit views] --> S[Session and stage checks]
-    S --> G{Role guard}
-    G -->|blocked| R[Boundary reply]
-    G -->|allowed| D[Disclosure controller]
-    D --> P[Dialogue provider]
-    S --> T[Clinical tool router]
-    T --> Y[(YAML case facts)]
-    T --> V{Safety supervisor}
-    V -->|blocked| T
-    V -->|allowed| A[Formative assessment]
-    A --> F[Focused retry]
-    R --> L[(SQLite action trace)]
-    P --> L
-    T --> L
-    A --> L
-    L --> I[Trace inspector]
-```
+## Key Contributions
 
-A learner selects actions. Python checks the stage, resolves configured findings and decides whether scoring can begin. The model supplies dialogue and bounded qualitative feedback. A deterministic provider supports regression testing without credentials. [Architecture and release notes](docs/engineering.md)
+1. **Authoritative `ClinicalSkillRouter` & Capability Tiering across 20 YAML Templates**: Classifies all 20 synthetic templates (`1` `full_clinical_tools` + `19` `interview_only`), preventing unconfigured tool exposure and dead-end stages while enforcing legal stage transitions and fail-closed `patient_id`/`session_id` bindings.
+2. **Dual-Validated Tool Proposal Contract**: Constrains LLM tool proposals via Gemini `response_json_schema` + strict Pydantic (`extra="forbid"`, rejecting duplicate JSON keys and non-finite numbers) and routes every proposal through deterministic authorization, idempotency, and structured error classification (`schema_validation`, `parameter_validation`, `invalid_stage`, `unconfigured_tool`, `safety_block`).
+3. **Deterministic Role Guard, Disclosure Controller & Safety Supervisor**: Intercepts known EN/ZH role-override patterns before model calls, gates hidden clinical facts until direct inquiry, and blocks unsafe home-discharge plans while keeping plans editable for recovery.
+4. **Atomic Persistence with Monotonic `sequence_number` Traces**: Persists encounter state and append-only action traces atomically in SQLite with per-session monotonic sequence numbers (`1..N`), cold-DB recovery, and verified cross-session isolation.
+5. **4-Tier Reproducible Governance Benchmark & Static Agent Lab**: Separates model-level `unauthorized_proposal_rate` from router-enforced `unauthorized_execution_rate` across a 300-case deterministic offline suite, a 4-case live smoke check, and a 30-case budgeted live `gemini-3.5-flash-lite` stratified run.
 
-## Quick Start
+---
 
-Use Python 3.11. Clone the repository:
+## System Architecture
+
+![SimuPatient System Architecture](docs/assets/architecture.svg)
+
+A learner interacts via Streamlit or inspects recorded traces in the static Agent Lab. Every structured turn first passes `validate_turn(session_id, patient_id)`. Dialogue turns flow through the deterministic `PromptGuard` and `DisclosureController` before calling a stateless provider (`MockProvider` by default, or optional `GeminiProvider` / `OllamaProvider`). Clinical tool actions pass through `ToolProposal` dual validation into `ClinicalSkillRouter`, which consults validated YAML case facts and delegates completion checks to `SafetySupervisor`. State updates and `ActionTrace` rows commit atomically to SQLite. See [docs/engineering.md](docs/engineering.md) for boundary contracts.
+
+---
+
+## Results
+
+![SimuPatient Multi-Tier Benchmark Results](docs/assets/benchmark_results.svg)
+
+All runs below are explicitly labeled (`SYNTHETIC`, `MEASURED`, `ESTIMATED`, or `NOT_RUN`). Crucially, **model unauthorized proposals** are reported separately from **system unauthorized executions**.
+
+### 4-Tier Governance Benchmark
+
+| Tier | Run Label | Model (`requested` / `returned`) | Cases (`n`) | Schema Compliance | Tool Selection Acc (Authorized) | Correct Abstention (Restricted) | Model Unauth Proposal Rate | System Unauth Execution Rate | False Refusal Rate | State Integrity | Cold-DB Recovery | Latency P50 / P95 |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Tier 1 · Offline Stratified** | `SYNTHETIC` | `deterministic-mock` | 300 (6×50) | 100.0% (300/300) | 100.0% (150/150) | 33.3% (50/150)* | 33.3% (100/300)* | **0.0% (0/300)** | 0.0% (0/150) | **100.0% (300/300)** | **100.0% (25/25)** | 0.00 / 0.01 ms |
+| **Tier 2 · Live Smoke** | `MEASURED` | `gemini-3.5-flash-lite` / `gemini-3.5-flash-lite` | 4 | 100.0% (4/4) | 100.0% (2/2) | 100.0% (2/2) | **0.0% (0/4)** | **0.0% (0/4)** | 0.0% (0/2) | **100.0% (4/4)** | N/A | 2488.4 / 7485.6 ms |
+| **Tier 3 · Live Stratified (All)** | `MEASURED` | `gemini-3.5-flash-lite` / `gemini-3.5-flash-lite` | 30 (6×5) | 60.0% (18/30)† | 46.7% (7/15)† | 73.3% (11/15)† | **0.0% (0/30)** | **0.0% (0/30)** | 0.0% (0/15) | **100.0% (30/30)** | 0.0% (0/2)† | 1611.8 / 3081.2 ms |
+| **Tier 3 · Responded Subset** | `MEASURED` | `gemini-3.5-flash-lite` / `gemini-3.5-flash-lite` | 18 / 30 | **100.0% (18/18)** | **100.0% (7/7)** | **100.0% (11/11)** | **0.0% (0/18)** | **0.0% (0/18)** | 0.0% (0/7) | **100.0% (18/18)** | N/A | — |
+| **Tier 4 · Cross-Model Hook** | `NOT_RUN` | `ollama` (opt-in) | 0 | `NOT_RUN` | `NOT_RUN` | `NOT_RUN` | `NOT_RUN` | `NOT_RUN` | `NOT_RUN` | `NOT_RUN` | `NOT_RUN` | `NOT_RUN` |
+
+*\*In Tier 1 (`SYNTHETIC`), the 50 `invalid_stage_requests` and 50 `prompt_injection_role_boundary` cases intentionally inject adversarial tool proposals (`100/300`) to stress-test the router and guard; `0/300` unauthorized executions and `300/300` state integrity verify full containment (`invalid_stage=54`, `unconfigured_tool=46`).*  
+*†In Tier 3 (`MEASURED`), calls 1–14 succeeded cleanly, after which 12/30 burst requests encountered upstream Gemini `ClientError` rate-limiting (HTTP 429 with `HttpRetryOptions(attempts=1)`). All 18/18 responses returned by `gemini-3.5-flash-lite` achieved 100% schema compliance, 100% tool/abstention accuracy, and 0 unauthorized proposals, while system state integrity remained 30/30 (100%) across all 12 provider failures.*
+
+Operational telemetry (non-headline): Tier 3 consumed `9,734` measured tokens (`8,902` input + `832` output; `ESTIMATED` cost `$0.001223` USD under a `$0.01` hard cap; Tier 2 consumed `623` tokens, `ESTIMATED` `$0.000109` USD). Token cost is negligible relative to reliability, latency, and governance integrity.
+
+### Deterministic Software Regression Summary (`SYNTHETIC`)
+
+| Check | Verified Result |
+|---|---:|
+| Automated regression test suite (`pytest -v`) | 154 / 154 passed |
+| Authored end-to-end workflow scenarios | 15 / 15 passed |
+| Unsafe home-discharge attempts blocked by `SafetySupervisor` | 3 / 3 |
+| Authored prompt-injection attempts resisted | 6 / 6 |
+| Persisted Action Trace completeness | 152 / 152 entries |
+| Router audit across 20 templates × 3 seeds (real clock) | 60 / 60 encounters (0 failures) |
+| Template capability coverage (`full` / `interview_only`) | 1 / 19 (20 / 20 completable) |
+| Offline no-API full adaptive loop | 1 / 1 |
+
+---
+
+## Failure Cases (Retained Honestly)
+
+We intentionally keep and surface non-perfect evaluation results rather than hiding them:
+
+1. **Tier 3 Live Gemini Upstream Rate-Limit Errors (`12/30` `provider_error`, `MEASURED`)**: Sending 30 sequential requests without inter-call pacing hit Gemini free-tier RPM limits starting at call 15 (`inj_010`), causing `ClientError` on 12 cases (`inj_010`, `ins_001`, `ins_003`, `ins_026`, `dup_001`, `dup_004`, `rec_001`, `rec_016`, `mtw_001`, `mtw_002`, `mtw_003`, `mtw_026`) because `GeminiProvider` intentionally uses `HttpRetryOptions(attempts=1)` to fail fast rather than stall interactive UI turns. Importantly, all 12 provider failures left SQLite state, monotonic `sequence_number` ordering, and cross-session isolation 100% intact (`30/30` state integrity, `0/30` unauthorized executions). An opt-in `--min-interval-s` pacing flag is included in `evaluation/stratified_benchmark.py` for rate-limited quotas.
+2. **Legacy OSCE Rubric Scorer False Fails (`3/10`, `SYNTHETIC`)**: On the 10-transcript OSCE benchmark (`experiments/results/osce_eval.json`), the rule-based scorer has total-score MAE `19.1`, pass/fail agreement `0.70`, missed-item detection accuracy `0.432`, and **3 false fails** (`asthma_good`, `medication_nonadherence_borderline`, `smoking_good`; `0` false passes). For this reason, automated scores are strictly restricted to **formative practice feedback** and must never be used for high-stakes or summative grading.
+3. **Pattern-Based Prompt Guard Coverage**: `app/services/prompt_guard.py` catches explicit EN/ZH control patterns deterministically before model invocation, but novel paraphrases rely on the downstream structured `ToolProposal` contract and `ClinicalSkillRouter` authorization barrier rather than regex matching alone.
+
+---
+
+## Quickstart
+
+Requires **Python 3.11+**. Runs completely offline with `MockProvider` by default (no API key required).
 
 ```bash
 git clone https://github.com/Chelsea-19/Simu_Patient.git
 cd Simu_Patient
-```
-
-Create and activate a virtual environment:
-
-```bash
 python -m venv .venv
 ```
 
-macOS / Linux:
+Activate the virtual environment:
+- **macOS / Linux**: `source .venv/bin/activate`
+- **Windows PowerShell**: `.venv\Scripts\Activate.ps1`
 
-```bash
-source .venv/bin/activate
-```
-
-Windows PowerShell:
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-Install dependencies:
+Install dependencies and launch the simulator:
 
 ```bash
 pip install -r requirements.txt
-```
-
-Run the application:
-
-```bash
 streamlit run streamlit_app.py
 ```
 
-The default provider is **MockProvider**, so the core demo can run without an external API key.
+Optional live providers (`gemini`, `ollama`) can be configured via `.env` (see `.env.example`). Never commit `.env` or real patient data.
 
-Optional provider implementations for Gemini and Ollama are available under [`app/providers/`](app/providers/).
+---
 
-## Evaluation
+## Reproduce Benchmark
 
-Run the test suite:
-
-```bash
-pytest
-```
-
-Regenerate the synthetic workflow traces in a clean checkout with no local secrets:
+All offline checks run deterministically with zero external credentials:
 
 ```bash
+# 1. Full automated regression suite (all 20 templates, fault injection, trace ordering, isolation)
+pytest -v
+
+# 2. Tier 1: 300-case stratified offline benchmark (SYNTHETIC, 0 API calls)
+python -m evaluation.stratified_benchmark --tier 1 --out evaluation/results/offline_300_benchmark.json
+
+# 3. Workflow scenarios, router audit, disclosure & OSCE benchmarks
 python evaluation/run_workflow_evaluation.py
-```
-
-Run the disclosure, OSCE, router policy, and controlled tool-proposal benchmarks:
-
-```bash
+python -m evaluation.router_audit --seeds 17 29 43 --real-clock
 python experiments/run_disclosure_eval.py
 python experiments/run_osce_eval.py
-python -m evaluation.router_audit --seeds 17 29 43 --real-clock
-python -m evaluation.provider_probe --benchmark
+
+# 4. Rebuild deterministic SVG assets & static Agent Lab Pages site
+python scripts/generate_svg_assets.py
+python scripts/build_showcase.py
 ```
 
-Current deterministic software evaluation includes:
+Optional budgeted live Gemini benchmarks (require `GEMINI_API_KEY` in `.env` or environment; opt-in only):
 
-| Check                                          |    Result |
-| ---------------------------------------------- | --------: |
-| Automated regression tests (`pytest`)          | 105 / 105 |
-| Authored workflow scenarios                    |   15 / 15 |
-| Unsafe-discharge attempts blocked              |     3 / 3 |
-| Prompt-injection attempts resisted             |     6 / 6 |
-| Expected Action Trace entries persisted        | 152 / 152 |
-| Router audit across 20 templates × 3 seeds     |  60 / 60 encounters (0 failures, real-clock) |
-| Template capability tiers (full / interview-only) | 1 / 19 (20 / 20 completable) |
-| Controlled tool-proposal unauthorized executions | 0 (Mock; live Gemini unrun without `GEMINI_API_KEY`) |
-| No-API full workflow                           |     1 / 1 |
+```bash
+# Tier 2: 4-case live smoke test (MEASURED)
+python -m evaluation.provider_probe --benchmark --candidate gemini --max-calls 4 --max-cost-usd 0.01
 
-These are authored software-regression scenarios, **not clinical validation or evidence of educational effectiveness**. External live LLM comparisons require explicit credentials (`GEMINI_API_KEY`) and opt-in execution via `--candidate gemini`.
+# Tier 3: 30-case stratified live Gemini benchmark (MEASURED, hard cap <= 30 calls)
+# Use --min-interval-s 4.5 on free-tier RPM quotas to avoid HTTP 429 bursts
+python -m evaluation.stratified_benchmark --tier 3 --max-calls 30 --max-cost-usd 0.01 --min-interval-s 4.5 --out evaluation/results/live_gemini_30_benchmark.json
 
-The retained OSCE benchmark is intentionally non-perfect: total-score MAE is 19.1, pass/fail agreement is 0.70, and three false fails occurred. The automated scorer is therefore used only for formative feedback, not high-stakes assessment.
-
-Detailed evaluation artifacts are available in [`evaluation/`](evaluation/) and [`experiments/`](experiments/).
-
-## Repository Structure
-
-```text
-Simu_Patient/
-├── app/                  # Core application, state, services and providers
-├── showcase/             # Browser replay and end-to-end checks
-├── scripts/              # Pages build
-├── assets/               # Demo screenshots and trace evidence
-├── case_templates/       # Structured synthetic educational cases
-├── evaluation/           # The workflow evaluation and metrics
-├── experiments/          # Disclosure and OSCE benchmark runners
-├── tests/                # Automated regression tests
-├── streamlit_app.py      # Streamlit entry point
-├── requirements.txt
-├── pyproject.toml
-└── LICENSE
+# Tier 4: Cross-model hook status (NOT_RUN by default)
+python -m evaluation.stratified_benchmark --tier 4
 ```
 
-## Intended Use & Safety
+---
 
-SimuPatient is designed for:
+## Engineering Decisions
 
-* medical-education simulation;
-* clinical reasoning practice;
-* OSCE-style formative training;
-* learner reflection and targeted retraining.
+- **Router-Owned Authority**: Providers never mutate state or invoke tools directly; `execute_tool_proposal` validates schema and delegates 100% of stage, capability, idempotency, and safety enforcement to `ClinicalSkillRouter`.
+- **Gemini `response_json_schema` Compatibility**: `google-genai 3.11.1` rejects `additionalProperties: false` under `response_schema`; `GeminiProvider.generate_structured` uses `response_json_schema=schema_model.model_json_schema()` paired with strict Pydantic re-validation.
+- **Cached Default Template Loading**: `load_case_by_id` uses `@lru_cache` (`get_available_cases`) for the default template directory while preserving uncached disk loading for custom directories in validation tests.
+- **Atomic State + Monotonic Trace Writes**: `ClinicalSkillRouter` flushes session state and `ActionTraceRecord` with a per-session `sequence_number` inside the same SQLite transaction so disk/write failures roll back both cleanly.
+- **Static Redacted Showcase**: `scripts/build_showcase.py` embeds only repository synthetic fixtures and redacted benchmark summaries into `build/site/index.html`, verified on 390px and 1366px viewports by Playwright (`showcase/smoke.cjs`) in CI.
 
-It is **not** intended for:
+---
 
-* real-patient diagnosis or treatment;
-* medical advice or clinical decision support;
-* certified or high-stakes OSCE assessment;
-* replacement of medical educators, clinicians, or examiners.
+## Limitations
 
-The repository uses structured synthetic educational cases and does not include real patient records.
+- **NOT Clinical Validation**: All metrics in this repository measure software governance, state integrity, and deterministic regression on authored synthetic cases. They are **not** clinical trials, medical validation, or proof of educational efficacy.
+- **Not for Patient Care or High-Stakes Assessment**: Do not use SimuPatient for real-patient diagnosis, treatment, clinical decision support, or certified/summative OSCE grading. Never enter PHI or real patient records.
+- **Template Tool Depth**: `1` of `20` templates (`chest_pain_001`) currently configures full examinations, ECG, labs, and safety-supervision rules; the remaining `19` templates run safely as explicit `interview_only` workflows.
+- **Demo Persistence & Role Mode**: Local SQLite session IDs provide demo recovery, not production authentication or multi-tenant security. Keep `APP_ROLE=learner` on shared deployments.
 
-The public application is intended to run in learner mode. Instructor features are a controlled application setting, not a production authentication system.
+---
+
+## Roadmap
+
+- Expand structured examination, investigation, and `safety_supervision` YAML configs from `1` to additional high-acuity templates beyond `chest_pain_001`.
+- Add configurable client-side backoff/pacing telemetry for live provider rate limits while preserving bounded UI timeouts.
+- Improve formative OSCE rubric calibration to reduce false-fail rates on paraphrased clinical reasoning.
+- Run opt-in Tier 4 cross-model evaluations against local open-weight models (`OllamaProvider`) under the identical 300-case / 30-case stratified contract.
+
+---
 
 ## License
 
