@@ -5,3 +5,24 @@ python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
 addopts = "-q"
+
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "simupatient-trace"
+version = "0.1.0"
+description = "Offline SimuPatient trace integrity checks"
+requires-python = ">=3.11"
+license = {file = "LICENSE"}
+
+[tool.setuptools.packages.find]
+include = ["simutrace*"]
+
+[project.scripts]
+simutrace = "simutrace.batch:main"
+
+[project.urls]
+Repository = "https://github.com/Chelsea-19/Simu_Patient"

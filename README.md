@@ -8,6 +8,21 @@ The Agent Lab is public. Ask the maintainer for a code to access live inference.
 
 ---
 
+## Offline quick check
+
+Detect cross-session records, replayed actions and missing or reordered sequence numbers. Run from the repository root with Python 3.11.
+
+```sh
+python -m pip install .
+simutrace examples/input.jsonl
+```
+
+Provide one complete session starting at sequence 1. Legacy events without numbering flag a mismatch. Structural consistency alone cannot establish authorization.
+
+[Input example](examples/input.jsonl) · [Releases](https://github.com/Chelsea-19/Simu_Patient/releases) · [Contribute](CONTRIBUTING.md)
+
+Import `check` from `simutrace.batch` and pass a dictionary matching the example. The command reads JSON Lines from a path or stdin. Empty input or malformed records exit 1. Inspect each result for domain failures. The wheel covers offline checks. The demo assets stay in the source repository.
+
 ## Why This Problem Matters
 
 LLM-backed clinical training simulators routinely fail in silent, hard-to-audit ways:
