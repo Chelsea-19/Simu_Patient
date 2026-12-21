@@ -13,8 +13,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "simupatient-trace"
-version = "0.2.0"
-description = "Offline SimuPatient trace integrity checks"
+version = "0.2.1"
+description = "Offline trace checks and recoverable SQLite sessions for read-only agent inference"
+readme = "README.md"
 requires-python = ">=3.11"
 license = {file = "LICENSE"}
 

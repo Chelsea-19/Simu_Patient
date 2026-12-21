@@ -1,6 +1,6 @@
 # SimuPatient
 
-[SQLite session recovery and inference policy](docs/API.md) · [Install v0.2.0](https://github.com/Chelsea-19/Simu_Patient/releases/download/v0.2.0/simupatient_trace-0.2.0-py3-none-any.whl)
+[SQLite session recovery and inference policy](docs/API.md) · [Install v0.2.1](https://github.com/Chelsea-19/Simu_Patient/releases/download/v0.2.1/simupatient_trace-0.2.1-py3-none-any.whl)
 
 **A governed medical-education simulation agent where LLMs propose actions, deterministic Python enforces clinical stage permissions and safety blocks, and every encounter is atomically logged and replayable.**
 

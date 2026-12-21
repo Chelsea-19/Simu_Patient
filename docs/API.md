@@ -3,7 +3,7 @@
 Python 3.11 or 3.12. Install the release and check the CLI.
 
 ```sh
-python -m pip install https://github.com/Chelsea-19/Simu_Patient/releases/download/v0.2.0/simupatient_trace-0.2.0-py3-none-any.whl
+python -m pip install https://github.com/Chelsea-19/Simu_Patient/releases/download/v0.2.1/simupatient_trace-0.2.1-py3-none-any.whl
 simutrace --help
 ```
 
