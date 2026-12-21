@@ -10,6 +10,8 @@ The Agent Lab is public. Ask the maintainer for a code to access live inference.
 
 ## Offline quick check
 
+[Run in Google Colab](https://colab.research.google.com/github/Chelsea-19/Simu_Patient/blob/main/examples/quickstart.ipynb) · [Report a reproduction](https://github.com/Chelsea-19/Simu_Patient/issues/new?template=reproduction.md)
+
 Detect cross-session records, replayed actions and missing or reordered sequence numbers. Run from the repository root with Python 3.11.
 
 ```sh
